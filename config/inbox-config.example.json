@@ -1,0 +1,11 @@
+{
+  "slackUserId": "U0123456789",
+  "mentionGroups": [{ "id": "S0123456789", "name": "my-team-reviewers" }],
+  "channels": [{ "id": "C0123456789", "name": "team-prs" }],
+  "pollHours": 12,
+  "maxPollHours": 48,
+  "retainDays": 14,
+  "pollModel": "claude-haiku-4-5-20251001",
+  "slackToolPrefix": "mcp__claude_ai_Slack__slack_",
+  "reactions": { "start": "eyes", "comment": "comment_add", "approve": "white_check_mark" }
+}

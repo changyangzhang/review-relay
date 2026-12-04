@@ -1,0 +1,8 @@
+{
+  "baseUrl": "https://your-org.atlassian.net",
+  "email": "you@your-org.com",
+  "mode": "auto",
+  "projectKeys": ["ABC"],
+  "maxIssues": 3,
+  "maxComments": 5
+}

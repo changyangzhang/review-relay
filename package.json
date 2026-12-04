@@ -1,0 +1,41 @@
+{
+  "name": "review-relay",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "review-relay": "./src/review-relay.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.300"
+  },
+  "version": "1.0.0",
+  "description": "Review pull requests with a pipeline of Claude agents (find, verify, draft, judge) and a local trace viewer. Nothing posts without your yes.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "doctor": "bash scripts/doctor.sh",
+    "trace": "node src/review-relay.mjs trace",
+    "test": "node --test",
+    "eval": "node scripts/evals/run.mjs"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/changyangzhang/review-relay.git"
+  },
+  "homepage": "https://github.com/changyangzhang/review-relay#readme",
+  "bugs": {
+    "url": "https://github.com/changyangzhang/review-relay/issues"
+  },
+  "keywords": [
+    "code-review",
+    "pull-requests",
+    "claude-code",
+    "claude-agent-sdk",
+    "github-cli",
+    "ai-agents",
+    "developer-tools"
+  ],
+  "author": "ChangYang Zhang"
+}

@@ -1,0 +1,56 @@
+// Where things live and which repository is being reviewed. Everything here can be set with an
+// environment variable; nothing is specific to one team or one machine.
+import { execFile, execFileSync } from "node:child_process";
+import { homedir } from "node:os";
+import { existsSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// The checkout the agents read code from. Default: the directory you run the command in.
+export const REPO = resolve(process.env.REVIEW_RELAY_REPO ?? process.cwd());
+
+// Per-user state: runs/, the Slack inbox config. Not inside the repo being reviewed.
+export const HOME_DIR = process.env.REVIEW_RELAY_HOME ?? join(homedir(), ".review-relay");
+export const RUNS = process.env.REVIEW_RELAY_RUNS ?? join(HOME_DIR, "runs");
+
+// Where the pr-learn skill writes its pages (build.py uses the same folder).
+export const PAGES = process.env.PR_LEARN_PAGES ?? join(homedir(), ".claude/pr-learn/pages");
+
+// "owner/name" of the repository, from REVIEW_RELAY_SLUG or from `gh` run inside REPO.
+let slugCache = null;
+export function slug() {
+  if (slugCache) return slugCache;
+  const fromEnv = process.env.REVIEW_RELAY_SLUG;
+  if (fromEnv && /^[\w.-]+\/[\w.-]+$/.test(fromEnv)) return (slugCache = fromEnv);
+  try {
+    const out = execFileSync("gh", ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"],
+      { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+    if (/^[\w.-]+\/[\w.-]+$/.test(out)) return (slugCache = out);
+  } catch { /* fall through */ }
+  throw new Error(`cannot tell which GitHub repository ${REPO} is. Run from inside a clone ` +
+    "(with `gh auth login` done), or set REVIEW_RELAY_REPO to the clone and/or REVIEW_RELAY_SLUG=owner/name.");
+}
+export const prUrl = (num) => `https://github.com/${slug()}/pull/${num}`;
+
+// The pr-learn skill that ships in this repo, and whether it is also installed for Claude Code
+// (./install.sh links it into ~/.claude/skills). The lesson stage works either way.
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+export const LEARN_SKILL_DIR = join(ROOT, "skills/pr-learn");
+export const learnSkillInstalled = () => process.env.PR_LEARN_SKILL !== "repo" && existsSync(join(homedir(), ".claude/skills/pr-learn/SKILL.md"));
+
+// The command the review stage starts with: Claude Code's built-in /code-review by default, run
+// as `<command> <effort> <url>`. Set "inline" to use the built-in review instructions in
+// stages.mjs instead (for a Claude Code version without /code-review), or any other slash command.
+export const REVIEW_COMMAND = process.env.REVIEW_RELAY_COMMAND ?? "/code-review";
+
+// The architecture stage: "auto" (on high effort or a change that carries a design signal), "always" or "off".
+// Overrides `mode` in architecture-config.json.
+export const ARCHITECTURE_MODE = process.env.REVIEW_RELAY_ARCHITECTURE || null;
+
+// Open a file or URL in the default browser, on macOS, Linux or Windows. Failures are ignored.
+export function openPath(target) {
+  const [cmd, args] = process.platform === "darwin" ? ["open", [target]]
+    : process.platform === "win32" ? ["cmd", ["/c", "start", "", target]]
+    : ["xdg-open", [target]];
+  execFile(cmd, args, () => {});
+}

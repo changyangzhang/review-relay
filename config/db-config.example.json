@@ -1,0 +1,40 @@
+{
+  "engines": [
+    {
+      "name": "postgres",
+      "paths": [
+        "db/migrations/**",
+        "**/repository/**",
+        "**/*.sql"
+      ],
+      "guidance": [
+        "docs/database.md"
+      ],
+      "notes": "Optional free text that is added to the database pass's prompt, for example: queries go through our query builder, never string formatting; migrations are applied by the deploy job before the new code starts.",
+      "content": [
+        "\\brepository\\.(Find|Get|List|Query)\\w*\\(",
+        "\\.QueryRow(Context)?\\("
+      ]
+    },
+    {
+      "name": "clickhouse",
+      "paths": [
+        "clickhouse/**",
+        "**/analytics/queries/**"
+      ],
+      "guidance": [],
+      "notes": "Table definitions with the ORDER BY and partitioning are under clickhouse/tables; check new filters against them.",
+      "content": [
+        "\\banalytics\\.Run\\w*\\(",
+        "\\bclickhouse\\.Query\\("
+      ]
+    }
+  ],
+  "ignore": [
+    "**/*.md",
+    "**/*_test.*",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/testdata/**"
+  ]
+}

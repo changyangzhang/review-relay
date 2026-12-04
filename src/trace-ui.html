@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>review-relay</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%236b4df0%22/%3E%3Cg fill=%22none%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M17 19l13 13-13 13%22 stroke=%22%23ffffff%22/%3E%3Cpath d=%22M33 19l13 13-13 13%22 stroke=%22%23cfc4ff%22/%3E%3C/g%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem('rr-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+:root{
+  --bg:#f7f6f4; --panel:#fff; --ink:#1b1b19; --muted:#6c6c66; --line:#e3e1dc; --accent:#6b4df0;
+  --ok:#11663a; --ok-bg:#e4f5ea; --bad:#8b1f1f; --bad-bg:#fbe9e9; --warn:#8a5a00; --warn-bg:#fcf1d6;
+  --info:#1d4f91; --info-bg:#e4eefb; --code:#f1efeb;
+  --c-review:#6b4df0; --c-lesson:#a78bfa; --c-db:#0891b2; --c-requirements:#db2777; --c-architecture:#65a30d; --c-verify:#0e9f8e; --c-draft:#d97706; --c-judge:#2563eb; --c-other:#888;
+}
+:root{color-scheme:light;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--on:#111118;
+  --bg:#141417; --panel:#1c1c21; --ink:#ececf0; --muted:#9a9aa4; --line:#2c2c34; --accent:#a590ff;
+  --ok:#7fdba6; --ok-bg:#12301f; --bad:#f2a0a0; --bad-bg:#341818; --warn:#f0c674; --warn-bg:#33290f;
+  --info:#8ab8f5; --info-bg:#14243b; --code:#24242b;
+}}
+:root[data-theme=dark]{color-scheme:dark;--on:#111118;
+  --bg:#141417; --panel:#1c1c21; --ink:#ececf0; --muted:#9a9aa4; --line:#2c2c34; --accent:#a590ff;
+  --ok:#7fdba6; --ok-bg:#12301f; --bad:#f2a0a0; --bad-bg:#341818; --warn:#f0c674; --warn-bg:#33290f;
+  --info:#8ab8f5; --info-bg:#14243b; --code:#24242b;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+#app{display:grid;grid-template-columns:320px 1fr;height:100%}
+@media(max-width:820px){#app{grid-template-columns:1fr}#side{max-height:40vh}}
+#side{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+#side header{padding:14px 14px 8px}
+#side h1{font-size:15px;margin:0 0 8px}
+#q{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#list{overflow:auto;flex:1}
+.row{display:block;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer;color:inherit;text-decoration:none}
+.row:hover{background:var(--code)} .row.sel{background:var(--code);box-shadow:inset 3px 0 0 var(--accent)}
+.row .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .m{color:var(--muted);font-size:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--muted)}
+.dot.done{background:var(--ok)}.dot.failed{background:var(--bad)}.dot.running{background:var(--info);animation:p 1.2s infinite}.dot.incomplete{background:var(--warn)}.dot.interrupted{background:var(--muted)}
+@keyframes p{50%{opacity:.3}}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--code);color:var(--muted)}
+.chip.src{background:transparent;border:1px solid currentColor;padding:0 6px;font-weight:600}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.bad{background:var(--bad-bg);color:var(--bad)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.cost{background:transparent;border:1px solid var(--line);font-variant-numeric:tabular-nums}.chip.helper{background:transparent;opacity:.7}.chip.info{background:var(--info-bg);color:var(--info)}
+.chip.hook{background:#efe7ff;color:#5b34d6}.chip.lesson{background:#e3dafc;color:#4b2db5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chip.hook{background:#2a2145;color:#c9b8ff}:root:not([data-theme=light]) .chip.lesson{background:#352a5e;color:#d9ccff}}
+:root[data-theme=dark] .chip.hook{background:#2a2145;color:#c9b8ff}:root[data-theme=dark] .chip.lesson{background:#352a5e;color:#d9ccff}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.top .brand{margin:0}
+.theme{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.theme button{border:0;background:transparent;color:var(--muted);padding:3px 8px;font-size:13px;line-height:1;cursor:pointer}
+.theme button:hover{color:var(--ink)}.theme button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+.brand{display:flex;align-items:center;gap:8px}.brand img{border-radius:5px}
+.jira{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px;background:var(--panel)}
+.about{flex:none;border-top:1px solid var(--line);padding:8px 14px;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.about b{color:var(--ink)}.about a{color:var(--accent);text-decoration:none}.about a:hover{text-decoration:underline}
+.stackn{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;font-size:11px;font-weight:700;padding:0 8px;cursor:pointer}
+.row.sub{padding-left:26px;border-left:3px solid var(--line)}
+.row.sub .t{font-weight:500;font-size:13px}
+.runstrip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:2px 0 12px}
+.runstrip .lbl{font-size:12px;color:var(--muted);margin-right:2px}
+.runpill{display:inline-flex;gap:6px;align-items:center;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);text-decoration:none;font-size:12px}
+.runpill.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.ask-fab{position:fixed;right:20px;bottom:20px;z-index:50;border:0;border-radius:999px;background:var(--accent);color:var(--on);font:600 14px ui-sans-serif,-apple-system,sans-serif;padding:12px 18px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.ask-panel{position:fixed;right:20px;bottom:20px;z-index:51;width:min(440px,calc(100vw - 32px));height:min(620px,calc(100vh - 40px));display:none;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.3);overflow:hidden}
+.ask-panel.open{display:flex}
+.ask-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px}
+.ask-head span{flex:1}
+.ask-head button{border:1px solid var(--line);background:none;color:var(--muted);border-radius:6px;font-size:12px;padding:3px 8px;cursor:pointer}
+.ask-log{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;font-size:14px}
+.ask-msg{padding:8px 10px;border-radius:8px;word-break:break-word;line-height:1.5}
+.ask-msg p{margin:0 0 8px}.ask-msg p:last-child,.ask-msg ul:last-child,.ask-msg ol:last-child{margin-bottom:0}
+.ask-msg ul,.ask-msg ol{margin:0 0 8px;padding-left:20px}.ask-msg li{margin:2px 0}
+.ask-msg .ask-h{font-weight:700;margin:8px 0 4px}
+.ask-msg .ask-tbl{overflow:auto;margin:6px 0}
+.ask-msg table{border-collapse:collapse;font-size:12.5px}.ask-msg th,.ask-msg td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}.ask-msg th{background:var(--code)}
+.ask-msg.u{background:var(--code);justify-self:end;max-width:90%;white-space:pre-wrap}
+.ask-msg.a{background:var(--bg);border:1px solid var(--line)}
+.ask-msg.e{color:var(--bad)}
+.ask-msg code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--code);padding:1px 4px;border-radius:4px}
+.ask-msg pre{margin:6px 0;padding:8px;background:var(--code);border-radius:6px;overflow:auto;white-space:pre}
+.ask-msg pre code{background:none;padding:0}
+.ask-tool{font-size:12px;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.ask-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.ask-form textarea{flex:1;resize:none;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:14px ui-sans-serif,-apple-system,sans-serif;padding:8px}
+.ask-form button{border:0;border-radius:8px;background:var(--accent);color:var(--on);font:600 14px ui-sans-serif,-apple-system,sans-serif;padding:0 14px;cursor:pointer}
+.ask-form button.stop{background:var(--bad)}
+#main{overflow:auto;padding:22px 28px 80px;min-width:0}
+#main h2{font-size:18px;margin:0 0 4px;line-height:1.3}
+.sub{color:var(--muted);margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.card .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.card .v{font-size:18px;font-weight:700;margin-top:2px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:8px 0 16px;flex-wrap:wrap}
+.tab{padding:7px 14px;cursor:pointer;border:0;background:none;color:var(--muted);font:inherit;border-bottom:2px solid transparent}
+.tab.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.note{color:var(--muted);font-size:12px;margin:8px 0 0}
+.wf{position:relative}
+.wfrow{display:grid;grid-template-columns:230px 1fr 130px;gap:10px;align-items:center;padding:3px 0}
+.wfname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.track{position:relative;height:16px;background:var(--code);border-radius:4px}
+.bar{position:absolute;top:0;bottom:0;border-radius:4px;min-width:3px}
+.wfnum{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+.sev-high,.sev-medium,.sev-low{font-size:11px}
+.finding{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--panel)}
+.finding .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.finding .file{color:var(--muted)}
+details>summary{cursor:pointer;color:var(--muted);margin-top:8px}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--code);border-radius:8px;padding:10px 12px;margin:6px 0;max-height:420px;overflow:auto}
+.stg{margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.stg>summary{padding:9px 14px;color:var(--ink);margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ev{display:grid;grid-template-columns:62px 112px 1fr 70px;gap:8px;padding:5px 14px;border-top:1px solid var(--line);align-items:baseline;cursor:pointer}
+.ev:hover{background:var(--code)}
+.ev .off{color:var(--muted)} .ev .ag{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev .tool{font-weight:600}.ev .ms{color:var(--muted);text-align:right}
+.ev.err .tool{color:var(--bad)} .ev.text .tool{color:var(--muted);font-weight:400;font-style:italic}
+.ev.sub{background:var(--info-bg)} .ev.pending .ms::after{content:"…"}
+.evbody{padding:4px 14px 10px 14px;border-top:1px dashed var(--line)}
+.evbody .lbl{font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:.05em;margin-top:6px}
+.empty{color:var(--muted);padding:30px;text-align:center}
+.live{display:inline-flex;gap:6px;align-items:center;color:var(--info);font-size:12px}
+a{color:var(--accent)}
+.prlink{color:inherit;text-decoration:none}.prlink:hover{text-decoration:underline;color:var(--accent)}
+
+.flowbox{display:flex;align-items:stretch;overflow-x:auto;padding:4px 2px 10px}
+.col{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:170px;max-width:200px}
+.collbl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:2px;text-align:center}
+.colwrap{display:flex;flex-direction:column;justify-content:center}
+.arr{display:flex;align-items:center;color:var(--muted);padding:0 5px;font-size:20px}
+.flowrest{display:grid;align-items:center;row-gap:6px}
+.flowrest .lanesep{grid-column:1/-1;border-top:1px dashed var(--line);margin-top:4px}
+.flowbox{position:relative}.flowlink{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.flowlink path{fill:none;stroke:var(--c-architecture);stroke-width:2;stroke-dasharray:6 4}
+.node{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c-other);border-radius:10px;padding:8px 11px;cursor:pointer}
+.node:hover{border-color:var(--accent)}
+.node.sel{box-shadow:0 0 0 2px var(--accent);border-color:var(--accent)}
+.node.bad{border-left-color:var(--bad)}
+.node.run{border-left-style:dashed}
+.node .nt{font-weight:600;display:flex;gap:6px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
+.node .nt .chip{white-space:nowrap;flex-shrink:0}
+.node .nsrow{display:flex;gap:6px;align-items:center;margin-top:3px}
+.node .nsrow .chip.src{font-size:10px;flex-shrink:0}
+.node .nsrow .ns{margin-top:0;min-width:0}
+.node .ns{color:var(--muted);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.detail{border:1px solid var(--accent);border-radius:12px;background:var(--panel);padding:14px 16px;margin:6px 0 16px}
+.detail h3{margin:0 0 6px;font-size:16px}
+.stepdesc{color:var(--muted);font-size:13px;margin:-4px 0 10px;max-width:900px}
+.dchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.subtabs{display:flex;gap:4px;margin:8px 0}
+.stab{padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--muted);cursor:pointer;font:inherit}
+.stab.on{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.rows{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stopbtn{border:1px solid var(--bad);color:var(--bad);background:transparent;border-radius:6px;cursor:pointer;font-size:11px;line-height:16px;padding:0 6px}
+.stopbtn:hover{background:var(--bad);color:var(--on)}
+.stopall{border:0;background:var(--bad);color:var(--on);border-radius:8px;padding:7px 14px;cursor:pointer;font:inherit;font-weight:600;white-space:nowrap}
+.stopall:disabled,.stopbtn:disabled{opacity:.5;cursor:default}
+.node.stopped{border-left-color:var(--warn)}
+.dot.stopped{background:var(--warn)}
+.ta{width:100%;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.ta:disabled{opacity:.7}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 14px;cursor:pointer;font:inherit}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.go{background:var(--ok);color:var(--on);border-color:var(--ok);font-weight:600}
+.btn.danger{background:var(--bad);color:var(--on);border-color:var(--bad);font-weight:600}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.msg{font-size:13px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.cm{margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.cm.gone{opacity:.5}
+.modalbg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;width:min(460px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 12px;font-size:17px}
+.modal label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.modal input[type=text],.modal select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.modal .chk{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink);cursor:pointer}
+#newbtn{width:100%;margin:0 0 10px}
+.archtbl{border-collapse:collapse;font-size:12.5px;width:100%;margin-top:6px}.archtbl th,.archtbl td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}.archtbl th{background:var(--code)}
+.risk .riskrow{margin:6px 0}.risk ul{margin:4px 0 0;padding-left:20px}
+.inbtn{width:100%;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.inbtn .n{background:var(--accent);color:var(--on);border-radius:999px;font-size:11px;padding:0 8px;font-weight:700}
+.inbtn.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.prc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.prc h4{margin:0 0 4px;font-size:15px;line-height:1.35}
+.prc h4 a{color:inherit;text-decoration:none}.prc h4 a:hover{text-decoration:underline;color:var(--accent)}
+.src{font-size:13px;margin:6px 0;padding-left:10px;border-left:3px solid var(--line)}
+.src .q{color:var(--muted)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:rot 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes rot{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <header><div class="top"><h1 class="brand"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%236b4df0%22/%3E%3Cg fill=%22none%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M17 19l13 13-13 13%22 stroke=%22%23ffffff%22/%3E%3Cpath d=%22M33 19l13 13-13 13%22 stroke=%22%23cfc4ff%22/%3E%3C/g%3E%3C/svg%3E" alt="" width="22" height="22">review-relay</h1><div class="theme" role="group" aria-label="Colour theme"><button data-theme-set="auto" title="Follow system" aria-pressed="false">◐</button><button data-theme-set="light" title="Light" aria-pressed="false">☀</button><button data-theme-set="dark" title="Dark" aria-pressed="false">☾</button></div></div><button class="btn go" id="newbtn">＋ New review</button><button class="btn inbtn" id="inbtn"><span>Review inbox (Slack)</span><span class="n" id="inn" hidden></span></button><input id="q" placeholder="Search PR number or title"><div class="note" id="count"></div></header>
+    <div id="list"></div>
+    <div id="about" class="about"></div>
+  </aside>
+  <main id="main"><div class="empty">Pick a run on the left.</div></main>
+</div>
+<div id="framepark" hidden></div>
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  function h(tag, attrs){
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function(k){
+      var v = attrs[k]; if (v == null || v === false) return;
+      if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v;
+      else if (k.slice(0,2) === 'on') n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+    });
+    (function add(list){
+      for (var i = 0; i < list.length; i++){ var c = list[i]; if (c == null || c === false) continue;
+        if (Array.isArray(c)) add(c);
+        else n.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c); }
+    })(Array.prototype.slice.call(arguments, 2));
+    return n;
+  }
+  var state = { openGroups: {}, slug: '', runs: [], filter: '', id: null, detail: null, tab: (new URLSearchParams(location.search).get('tab') || 'overview'), es: null, poll: null, events: [], open: {}, node: null, nodeTab: null, stopping: {}, edit: {}, approveText: {}, msg: {}, busy: {}, view: 'run', inbox: null, inboxTimer: null, prHead: {}, lessonTimer: null };
+
+  function fmtDur(s){ s = Math.round(s); if (s < 60) return s + 's'; var m = Math.floor(s/60); return m + 'm ' + (s%60) + 's'; }
+  // Anything still running shows a clock that ticks every second without redrawing the page: the
+  // element carries its start time, and one timer rewrites its text.
+  function liveAttrs(start, pre, post){ return { 'data-live-start': String(start), 'data-pre': pre || '', 'data-post': post || '' }; }
+  function tickLive(){
+    var now = Date.now();
+    var els = document.querySelectorAll('[data-live-start]');
+    for (var i = 0; i < els.length; i++){
+      var e = els[i], st = +e.getAttribute('data-live-start');
+      if (st > 0) e.textContent = (e.getAttribute('data-pre') || '') + fmtDur(Math.max(0, (now - st) / 1000)) + (e.getAttribute('data-post') || '');
+    }
+  }
+  setInterval(tickLive, 1000);
+  function fmtCost(c){ return '$' + (c||0).toFixed(2); }
+  function fmtWhen(t){ if (!t) return ''; var d = new Date(t); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ' ' + d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}); }
+  function kind(name){ return String(name).split(' ')[0]; }
+  // Processes (--effort <name>) from /api/processes: their outcomes replace approve / wait for a run made under one.
+  function procOf(effort){ return (state.processes||[]).filter(function(p){ return p.name === effort; })[0] || null; }
+  function runProc(d){ return d && d.summary && d.summary.meta ? procOf(d.summary.meta.effort) : null; }
+  function outcomeFor(r, effort){
+    if (!r || /^(approve|approve-with-comments|wait)$/.test(r)) return null;
+    var list = procOf(effort) ? [procOf(effort)] : (state.processes||[]), hit = null;
+    list.forEach(function(p){ p.outcomes.forEach(function(o){ if (!hit && o.id === r) hit = o; }); });
+    return hit;
+  }
+  function recLabel(r, effort){ var o = outcomeFor(r, effort); return o ? o.label : r; }
+  function effortOptions(sel, pick){
+    var want = pick || 'auto';
+    ['auto','low','medium','high','xhigh','max'].forEach(function(e){ sel.appendChild(h('option',{value:e,text:e,selected:e===want?'selected':null})); });
+    (state.processes||[]).forEach(function(p){ sel.appendChild(h('option',{value:p.name,title:p.label,text:p.name+' · process',selected:p.name===want?'selected':null})); });
+    return sel;
+  }
+  // The models a run can be started on, from /api/models; a stage set in model-config.json keeps its own.
+  function modelOptions(sel, pick){
+    // Until /api/models answers (or on a viewer too old to have it), the built-in list from src/models.mjs.
+    var M = state.models || {default:'claude-opus-5-5', models:[{id:'claude-opus-5-5',label:'Opus 5.5 (default)'},{id:'claude-sonnet-5-5',label:'Sonnet 5.5'},{id:'claude-haiku-5-5',label:'Haiku 5.5'},{id:'claude-fable-5-1',label:'Fable 5.1'}], stages:{}};
+    var want = M.models.some(function(m){ return m.id === pick; }) ? pick : M.default;
+    M.models.forEach(function(m){ sel.appendChild(h('option',{value:m.id,text:m.label+(m.label.indexOf(m.id) < 0 ? ' · '+m.id : ''),selected:m.id===want?'selected':null})); });
+    return sel;
+  }
+  function stageModelsNote(){
+    var st = (state.models && state.models.stages) || {}, keys = Object.keys(st);
+    return keys.length ? h('div',{class:'note',text:'Every step runs on the main model except '+keys.map(function(k){ return k+' on '+st[k]; }).join(', ')+'.'}) : null;
+  }
+  function color(name){ var k = kind(name); if (procOf(k)) k = 'review'; return 'var(--c-' + (['review','db','requirements','architecture','lesson','verify','draft','judge'].indexOf(k) >= 0 ? k : 'other') + ')'; }
+  function recChip(r, effort){ if (!r) return null; var o = outcomeFor(r, effort); if (o) return h('span',{class:'chip '+o.tone,title:r,text:o.label}); var cls = /^approve$/.test(r) ? 'ok' : /wait|block|request/.test(r) ? 'bad' : 'warn'; return h('span',{class:'chip '+cls,text:r}); }
+  // Where a finding came from; old runs have no source, so it is read from the category.
+  var SOURCE = { review:['review','review'], db:['db','db'], jira:['jira','requirements'], 'prior-run':['last run','review'] };
+  function sourceOf(f){ return f.source || (f.category==='db' ? 'db' : f.category==='requirements' ? 'jira' : 'review'); }
+  function sourceChip(s){ var x = SOURCE[s] || [s,'other']; return h('span',{class:'chip src',style:'color:var(--c-'+x[1]+')',title:'raised by the '+x[0]+' step',text:x[0]}); }
+  // The grouped low-severity verifier's box: how its findings came out, e.g. "2 kept · 1 dup · 1 refuted".
+  // A carried finding is never grouped; runs before the fix kept the flag from the run that grouped it.
+  function isGrouped(x){ return x.grouped && x.source !== 'prior-run'; }
+  function groupCounts(fs){
+    var kept = 0, dup = 0, ref = 0, bad = 0;
+    fs.forEach(function(f){ if (f.verdict==='CONFIRMED'||f.verdict==='PLAUSIBLE') kept++; else if (f.verdict==='DUPLICATE') dup++; else if (f.verdict==='REFUTED') ref++; else if (f.verdict) bad++; });
+    return [kept&&kept+' kept', dup&&dup+' dup', ref&&ref+' refuted', bad&&bad+' failed'].filter(Boolean).join(' · ');
+  }
+  function verdictChip(v){ var cls = {CONFIRMED:'ok',PLAUSIBLE:'warn',REFUTED:'bad',DUPLICATE:'info',ERROR:'bad',STOPPED:'warn'}[v] || ''; return h('span',{class:'chip '+cls,text:v||'?'}); }
+
+  // ---------- history list ----------
+  // Small labels shown on a run in the list and in its header.
+  function runChips(r){
+    return [r.trigger === 'hook' ? h('span',{class:'chip hook',title:'Started by the review-loop hook (not by a person)',text:'hook'}) : null,
+            r.lessonBuilt ? h('span',{class:'chip lesson',title:'A lesson page was built for this run',text:'lesson'}) : null,
+            r.stack && r.stack.length ? h('span',{class:'chip',title:'Reviewed with the PRs below it, against the default branch: '+r.stack.map(function(n){ return '#'+n; }).join(' ← '),text:'stack ×'+(r.stack.length+1)}) : null];
+  }
+  // One entry per PR: its newest run, with a ×N button that unfolds the earlier runs of the same PR.
+  function renderList(){
+    var q = state.filter.toLowerCase(), list = $('#list'); list.textContent = '';
+    var rows = state.runs.filter(function(r){ return !q || (r.pr + ' ' + r.title).toLowerCase().indexOf(q) >= 0; });
+    var groups = {}, order = [];
+    rows.forEach(function(r){ if (!groups[r.pr]) { groups[r.pr] = []; order.push(r.pr); } groups[r.pr].push(r); });
+    $('#count').textContent = order.length + ' PR' + (order.length === 1 ? '' : 's') + ' · ' + rows.length + ' run' + (rows.length === 1 ? '' : 's');
+    function meta(r){
+      var v = r.verdicts || {}, kept = (v.CONFIRMED||0) + (v.PLAUSIBLE||0);
+      return h('div',{class:'m'}, h('span',{class:'dot '+r.status,title:r.status}), h('span',{text:fmtWhen(r.when)}),
+        (r.status==='running' && r.when) ? h('span',Object.assign({text:fmtDur((Date.now()-r.when)/1000)}, liveAttrs(r.when))) : h('span',{text:(r.wallExact?'':'≈')+fmtDur(r.wallSecs)}),
+        r.findings ? h('span',{text:kept+'/'+r.findings+' kept'}) : null, recChip(r.recommendation, r.meta && r.meta.effort), runChips(r));
+    }
+    order.forEach(function(pr){
+      var g = groups[pr], r = g[0], open = !!state.openGroups[pr];
+      var more = g.length > 1 ? h('button',{class:'stackn',title:(open?'Hide':'Show')+' the '+(g.length-1)+' earlier run'+(g.length===2?'':'s')+' of this PR',
+        onclick:function(e){ e.preventDefault(); e.stopPropagation(); state.openGroups[pr] = !state.openGroups[pr]; renderList(); },
+        text:(open?'▾ ':'▸ ')+'×'+g.length}) : null;
+      list.appendChild(h('a',{class:'row'+(g.some(function(x){ return x.id===state.id; }) && !open ? ' sel' : (r.id===state.id?' sel':'')),href:'#'+r.id},
+        h('div',{class:'t',text:'#'+r.pr+' '+r.title.replace(/^\{[^}]*\}:\s*/,'')}), more ? h('div',{style:'margin:2px 0'}, more) : null, meta(r)));
+      if (open) g.slice(1).forEach(function(x){
+        list.appendChild(h('a',{class:'row sub'+(x.id===state.id?' sel':''),href:'#'+x.id}, h('div',{class:'t',text:'earlier run'}), meta(x)));
+      });
+    });
+  }
+  // In a run's header: every run of this PR as a pill, so one tap flips between them.
+  function runStrip(s){
+    var g = state.runs.filter(function(r){ return r.pr === s.pr; });
+    if (g.length < 2) return null;
+    var strip = h('div',{class:'runstrip'}, h('span',{class:'lbl',text:'Runs of this PR:'}));
+    g.forEach(function(r){
+      strip.appendChild(h('a',{class:'runpill'+(r.id===s.id?' sel':''),href:'#'+r.id,title:r.title},
+        h('span',{text:fmtWhen(r.when)}), r.recommendation ? recChip(r.recommendation, r.meta && r.meta.effort) : h('span',{class:'chip',text:r.status}), runChips(r)));
+    });
+    return strip;
+  }
+
+  // ---------- run view ----------
+  function stagesFromTrace(ev){
+    var by = {}, order = [], runStart = null, late = false;
+    ev.forEach(function(e){
+      if (e.kind === 'lesson_on_request') late = true;
+      if (e.kind === 'run_start') runStart = e.t;
+      // A step started again (resume, Run architecture) starts over: the earlier attempt's end and outcome no longer apply.
+      if (e.kind === 'stage_start'){ if (!by[e.stage]) order.push(e.stage); by[e.stage] = {name:e.stage, start:e.t, late:late, model:e.model}; }
+      if (e.kind === 'stage_end'){ by[e.stage] = by[e.stage] || {name:e.stage}; var s = by[e.stage]; s.end = e.t; s.ok = e.ok; s.stopped = e.stopped; s.cost = e.cost; s.turns = e.turns; s.models = e.models; }
+    });
+    return { runStart: runStart || (ev[0] && ev[0].t), stages: order.map(function(n){ return by[n]; }) };
+  }
+
+  function evs(d){ return state.events.length ? state.events : d.trace; }
+
+  // Tool calls, text and subagent markers per stage, with a tool's start and end merged.
+  function buildStages(ev){
+    var t0 = (stagesFromTrace(ev).runStart) || (ev[0] && ev[0].t), byStage = {}, order = [], calls = {};
+    ev.forEach(function(e){
+      if (!e.stage) return;
+      if (!byStage[e.stage]) { byStage[e.stage] = []; order.push(e.stage); }
+      if (e.kind === 'tool_start') calls[e.id] = Object.assign({}, e, {pending:true});
+      else if (e.kind === 'tool_end') { var c = calls[e.id] || {}; calls[e.id] = Object.assign({}, c, e, {pending:false, start:c.t}); }
+    });
+    var seen = {};
+    ev.forEach(function(e){
+      if (!e.stage) return;
+      if (e.kind === 'tool_start' || e.kind === 'tool_end'){ if (seen[e.id]) return; seen[e.id] = 1; byStage[e.stage].push(Object.assign({}, calls[e.id], {kind:'call'})); }
+      else if (e.kind === 'text' || e.kind === 'subagent_start' || e.kind === 'subagent_end') byStage[e.stage].push(e);
+    });
+    return { t0: t0, order: order, byStage: byStage };
+  }
+
+  // One entry per pipeline step: from the log for finished steps, from the trace for live ones.
+  function nodesOf(d){
+    var ev = evs(d), tr = stagesFromTrace(ev), map = {}, order = [];
+    (d.summary.stages||[]).forEach(function(s){ map[s.name] = {name:s.name, ok:s.ok, stopped:s.stopped, secs:s.secs, turns:s.turns, cost:s.cost, models:s.models}; order.push(s.name); });
+    tr.stages.forEach(function(x){
+      var m = map[x.name]; if (!m){ m = map[x.name] = {name:x.name}; order.push(x.name); }
+      m.start = x.start; m.running = !x.end; if (x.model) m.model = x.model;
+      if (!x.end){ m.ok = m.stopped = m.secs = m.turns = m.cost = undefined; }
+      if (x.end){ m.secs = Math.round((x.end - x.start)/1000); m.ok = x.ok; m.stopped = x.stopped; m.turns = x.turns; m.cost = x.cost; m.models = x.models; }
+    });
+    return order.map(function(n){ return map[n]; });
+  }
+  function verifyIdx(name){ var m = /^verify (\d+)\/(\d+) (.*)$/.exec(name); return m ? {i:+m[1], n:+m[2], file:m[3]} : null; }
+  function base(p){ return String(p).split('/').pop(); }
+
+  function stageRows(parent, name, items, t0){
+    items.forEach(function(e,i){
+      var key = name+':'+(e.id||e.t+i), off = ((e.start||e.t) - t0)/1000;
+      var cls = 'ev'+(e.error?' err':'')+(e.kind==='text'?' text':'')+(e.kind==='subagent_start'||e.kind==='subagent_end'?' sub':'')+(e.pending?' pending':'');
+      var agent = e.agent && e.agent !== 'main' ? ('↳ '+(e.agentType||'subagent')+' '+String(e.agent).slice(0,6)) : (e.parent ? '↳ subagent' : 'main');
+      var tool = e.kind==='call' ? e.tool : e.kind==='text' ? 'said' : e.kind==='subagent_start' ? 'subagent started' : 'subagent finished';
+      var summ = e.kind==='call' ? toolSummary(e) : e.kind==='text' ? e.text : e.kind==='subagent_end' ? (e.last||'') : (e.agentType||'');
+      parent.appendChild(h('div',{class:cls,onclick:function(){ state.open[key] = !state.open[key]; draw(); }},
+        h('span',{class:'off mono',text:'+'+off.toFixed(1)+'s'}), h('span',{class:'ag mono',text:agent}),
+        h('span',{}, h('span',{class:'tool',text:tool+'  '}), h('span',{class:'mono',text:String(summ).replace(/\s+/g,' ').slice(0,200)})),
+        h('span',{class:'ms mono',text:e.ms!=null?(e.ms>=1000?(e.ms/1000).toFixed(1)+'s':e.ms+'ms'):''})));
+      if (state.open[key]){
+        var body = h('div',{class:'evbody'});
+        if (e.kind==='call'){
+          body.appendChild(h('div',{class:'lbl',text:'input'})); body.appendChild(h('pre',{text:prettyJSON(e.input)}));
+          if (e.output != null && e.output !== '') { body.appendChild(h('div',{class:'lbl',text:'output'})); body.appendChild(h('pre',{text:prettyJSON(e.output)})); }
+          if (e.error) { body.appendChild(h('div',{class:'lbl',text:'error'})); body.appendChild(h('pre',{text:e.error})); }
+        } else body.appendChild(h('pre',{text:e.text || e.last || ''}));
+        if (e.transcript) body.appendChild(h('div',{class:'note mono',text:'transcript: '+e.transcript}));
+        parent.appendChild(body);
+      }
+    });
+  }
+
+  function canStopNow(id){ var s = state.detail && state.detail.summary; return !!(s && (s.canStop || (id === 'lesson' && s.lessonRunning))); }
+  var AFTER = { review: 'verify, draft and judge', verify: 'draft and judge' };
+  function flowNode(label, sub, o){
+    o = o || {};
+    var stopping = state.stopping[o.id];
+    var btn = (o.running && canStopNow(o.id)) ? h('button',{class:'stopbtn',title:'Stop this step',disabled:stopping?'disabled':null,
+      onclick:function(e){ e.stopPropagation(); doStop(o.id); }, text:stopping?'…':'■'}) : null;
+    return h('div',{'data-node':o.id,class:'node'+(state.node===o.id?' sel':'')+(o.bad?' bad':'')+(o.stopped?' stopped':'')+(o.running?' run':''),style:o.color?('border-left-color:'+o.color):null,
+      onclick:function(){ state.node = o.id; state.nodeTab = null; draw(); }},
+      h('div',{class:'nt'}, h('span',{text:label}), btn || o.chip || null),
+      (function(ns){ return o.tag ? h('div',{class:'nsrow'}, o.tag, ns) : ns; })(
+        h('div',Object.assign({class:'ns',text:stopping&&o.running?'stopping…':(sub||'')}, (o.running && o.start && !stopping) ? liveAttrs(o.start, 'running · ', o.rest ? ' · '+o.rest : '') : {}))));
+  }
+  function doStop(target){
+    var d = state.detail, id = state.id;
+    var msg = target === 'run' ? 'Stop the whole review? Every running step will be stopped and no later step will start.'
+      : ('Stop "'+target+'"?' + (AFTER[kind(target)] ? ' This also stops what comes after it: '+AFTER[kind(target)]+'.' : ' Nothing else depends on it, so the rest of the review carries on.'));
+    if (!confirm(msg)) return;
+    state.stopping[target] = true; draw();
+    fetch('/api/stop',{method:'POST',headers:{'content-type':'application/json','x-review-relay':'1'},body:JSON.stringify({id:d.summary.pr,target:target})})
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.error||r.status); }); })
+      .catch(function(e){ delete state.stopping[target]; alert('Could not stop: '+e.message); draw(); })
+      .then(function(){ setTimeout(function(){ if (state.id === id) refresh(id); }, 1500); });
+  }
+  // The step's own model first, marked when it is not the run's main model; any other model the SDK used is a helper.
+  function modelChips(n, d){
+    var main = d.summary.meta && d.summary.meta.model, own = n.model || ((n.models||[]).filter(function(m){ return m === main; })[0]) || (n.models||[])[0];
+    var out = [];
+    if (own) out.push(h('span',{class:'chip'+(main && own !== main ? ' info' : ''),title:main && own !== main ? 'runs on its own model; the run\'s main model is '+main : 'the run\'s main model',text:own}));
+    (n.models||[]).filter(function(m){ return m !== own; }).forEach(function(m){ out.push(h('span',{class:'chip helper',title:'also used for small background calls',text:m})); });
+    return out;
+  }
+  function nodeRest(n, calls){ var bits = []; if (n.turns) bits.push(n.turns+' turns'); if (calls) bits.push(calls+' tool call'+(calls===1?'':'s')); return bits.join(' · '); }
+  function nodeSub(n, calls){
+    var bits = [];
+    if (n.running) bits.push('running' + (n.start ? ' · ' + fmtDur(Math.max(0, (Date.now() - n.start) / 1000)) : '…')); else if (n.secs != null) bits.push(fmtDur(n.secs));
+    // Cost right after the time, so a narrow node still shows it.
+    if (!n.running && n.cost) bits.push(fmtCost(n.cost));
+    if (n.turns) bits.push(n.turns+' turns');
+    if (calls) bits.push(calls+' tool call'+(calls===1?'':'s'));
+    return bits.join(' · ');
+  }
+  var sumCost = function(list){ return list.reduce(function(a, n){ return a + (n.cost || 0); }, 0); };
+
+  // A dashed line from the architecture node that joins the arrow into draft and judge, drawn once the flow is laid out.
+  function linkToDecision(box, from){
+    var svg = document.createElementNS('http://www.w3.org/2000/svg','svg'), path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    svg.setAttribute('class','flowlink'); svg.appendChild(path); box.appendChild(svg);
+    var place = function(){
+      var to = box.querySelector('.arr[data-into="4"]');
+      if (!to || !box.isConnected) { path.setAttribute('d',''); return; }
+      var b = box.getBoundingClientRect(), a = from.getBoundingClientRect(), r = to.getBoundingClientRect(), sx = box.scrollLeft;
+      var x0 = a.right - b.left + sx, y0 = a.top + a.height/2 - b.top, x1 = r.left + r.width/2 - b.left + sx, y1 = r.top + r.height/2 - b.top + 7;
+      svg.setAttribute('width', box.scrollWidth); svg.setAttribute('height', box.scrollHeight);
+      path.setAttribute('d', 'M'+x0+' '+y0+' H'+x1+' V'+y1);
+    };
+    requestAnimationFrame(place);
+    if (window.ResizeObserver) new ResizeObserver(place).observe(box);
+  }
+  function flowPanel(d){
+    var nodes = nodesOf(d), ev = evs(d), st = buildStages(ev), v = d.findings || [];
+    var callsOf = function(name){ return (st.byStage[name]||[]).filter(function(e){ return e.kind==='call'; }).length; };
+    var of = function(k){ return nodes.filter(function(n){ return kind(n.name)===k; }); };
+    var cols = [];
+    cols.push({label:'1 · Gather', items:[flowNode('Context','PR, threads, reviews'+(d.jira && (d.jira.issues||[]).length ? ', Jira' : ''),{id:'@context'})]});
+    var P = runProc(d);
+    var find = of('review').concat(P ? of(P.name) : []).concat(of('db')).concat(of('requirements')).map(function(n){
+      // The requirements box names the ticket it checks against.
+      var keys = n.name === 'requirements' ? jiraIssues(d.jira).map(function(i){ return i.key; }).join(', ') : '';
+      return flowNode(n.name, (keys ? keys + ' · ' : '') + nodeSub(n, callsOf(n.name)), {id:n.name,color:color(n.name),bad:n.ok===false&&!n.stopped,stopped:n.stopped,running:n.running,start:n.start,rest:nodeRest(n, callsOf(n.name))}); });
+    if (!of('requirements').length && d.jira) find.push(flowNode('requirements', 'skipped · ' + jiraSkip(d.jira), {id:'requirements',color:color('requirements')}));
+    // Architecture has no verifier: it is drawn on its own lane, straight to the judge.
+    var arch = of('architecture').map(function(n){ return flowNode(n.name, nodeSub(n, callsOf(n.name)), {id:n.name,color:color(n.name),bad:n.ok===false&&!n.stopped,stopped:n.stopped,running:n.running,start:n.start,rest:nodeRest(n, callsOf(n.name))}); })[0]
+      || (d.architecture && d.architecture.skipped ? flowNode('architecture', 'skipped · click to run', {id:'architecture',color:color('architecture')})
+        : canRunArchitecture(d) ? flowNode('architecture', 'not run · click to run', {id:'architecture',color:color('architecture')}) : null);
+    var lesson = of('lesson').map(function(n){ return flowNode(n.name, nodeSub(n, callsOf(n.name)) + (d.lesson ? ' · page ready' : ''), {id:n.name,color:color(n.name),bad:n.ok===false&&!n.stopped,stopped:n.stopped,running:n.running,start:n.start,rest:nodeRest(n, callsOf(n.name))}); })[0]
+      || (!d.summary.archived ? flowNode('lesson', d.lesson ? 'page ready' : 'not built · click to build', {id:'lesson',color:color('lesson')}) : null);
+    if (find.length) cols.push({label:'2 · Find issues', items:find});
+    var vOrder = function(n){ var vi = verifyIdx(n.name); return vi ? vi.i : 1e9; };
+    var ver = of('verify').sort(function(a,b){ return vOrder(a) - vOrder(b); }).map(function(n){
+      var vi = verifyIdx(n.name);
+      // The low-severity findings verified together in one session.
+      if (!vi) { var gc = groupCounts(v.filter(isGrouped)), gsub = (gc || 'low findings together') + ' · ';
+        return flowNode(n.name, gsub+nodeSub(n, callsOf(n.name)),
+        {id:n.name,color:color(n.name),bad:n.ok===false&&!n.stopped,stopped:n.stopped,running:n.running,start:n.start,rest:gsub+nodeRest(n, callsOf(n.name))}); }
+      var f = v[vi.i-1];
+      return flowNode('verify '+vi.i+'/'+vi.n, base(vi.file)+' · '+nodeSub(n, callsOf(n.name)),
+        {id:n.name,color:color(n.name),bad:n.ok===false&&!n.stopped,stopped:n.stopped,running:n.running,start:n.start,rest:base(vi.file)+' · '+nodeRest(n, callsOf(n.name)),chip:f&&f.verdict?verdictChip(f.verdict):null,tag:f?sourceChip(sourceOf(f)):null}); });
+    var cancelledKinds = (d.summary.cancelled||[]).concat(ev.filter(function(e){ return e.kind==='cancelled'; }).map(function(e){ return e.stage; }));
+    var wasCancelled = function(k){ return cancelledKinds.indexOf(k) >= 0; };
+    var cancelNode = function(k){ return flowNode(k+' · cancelled','not run: an earlier step was stopped',{id:'@cancel:'+k,color:'var(--muted)'}); };
+    if (!ver.length && wasCancelled('verify')) ver.push(cancelNode('verify'));
+    var verCost = sumCost(of('verify'));
+    if (ver.length) cols.push({label:'3 · Verify findings' + (verCost ? ' · ' + fmtCost(verCost) : ''), items:ver});
+    var fin = of('draft').concat(of('judge')).concat(of('fix-check')).map(function(n){
+      return flowNode(n.name, nodeSub(n, callsOf(n.name)), {id:n.name,color:color(n.name),bad:n.ok===false&&!n.stopped,stopped:n.stopped,running:n.running,start:n.start,rest:nodeRest(n, callsOf(n.name))}); });
+    if (!of('draft').length && wasCancelled('draft')) fin.unshift(cancelNode('draft'));
+    else if (!of('draft').length && d.draft) fin.unshift(flowNode('draft', 'architecture section only', {id:'draft',color:color('draft')}));
+    else if (!of('draft').length && ev.some(function(e){ return e.kind==='draft_skipped'; })) fin.unshift(flowNode('draft · skipped','review-loop run: nothing is posted',{id:'@skip:draft',color:'var(--muted)'}));
+    if (!of('judge').length && wasCancelled('judge')) fin.push(cancelNode('judge'));
+    if (fin.length) cols.push({label:'4 · Draft and judge', items:fin});
+    cols.push({label:'5 · Outcome', items:[flowNode((d.summary.recommendation && recLabel(d.summary.recommendation, P && P.name)) || (d.summary.status==='running'?'pending':'no call'), (d.posted?'review posted':'not posted')+(d.approved?' · approved':''),{id:'@outcome'})]});
+
+    // Gather feeds everything after it: the main row (find, verify, draft and judge, outcome) and, below it, the
+    // side steps that do not go through verify, each on a row of its own.
+    var colOf = function(c){
+      var w = h('div',{class:'colwrap'}, h('div',{class:'collbl',text:c.label}), h('div',{class:'col'}));
+      c.items.forEach(function(it){ w.lastChild.appendChild(it); });
+      return w;
+    };
+    // One grid, so a side row can end under the column it feeds: architecture under draft and judge, the lesson nowhere.
+    var rest = cols.slice(1), grid = h('div',{class:'flowrest',style:'grid-template-columns:repeat('+(2*rest.length-1)+',auto)'});
+    rest.forEach(function(c,i){
+      if (i) grid.appendChild(h('div',{class:'arr','data-into':c.label.charAt(0),style:'grid-row:1;grid-column:'+(2*i),text:'→'}));
+      grid.appendChild(h('div',{style:'grid-row:1;grid-column:'+(2*i+1)+';display:flex'}, colOf(c)));
+    });
+    // Side rows: one node each in the find-issues column. Architecture feeds the draft and the judge, so its line joins the arrow into them.
+    var row = 2, side = function(node){
+      if (!node) return;
+      if (row === 2) grid.appendChild(h('div',{class:'lanesep',style:'grid-row:2'}));
+      grid.appendChild(h('div',{style:'grid-row:'+(++row)+';grid-column:1'}, node));
+    };
+    side(arch); side(lesson);
+    var box = h('div',{class:'flowbox'}, colOf(cols[0]), h('div',{class:'arr',text:'→'}), grid);
+    if (arch && !(d.architecture && d.architecture.skipped)) linkToDecision(box, arch);
+    var wrap = h('div',{class:'panel'}, h('b',{text:'Pipeline'}), box,
+      h('div',{class:'note',text:'Steps stacked in one column run side by side. Click any step to see what it did.'}));
+    return wrap;
+  }
+
+  // What each step does, shown under its title.
+  var STEP_DESC = {
+    '@context': 'Plain code, no model: reads the PR, its description, every review thread and review body, and the linked Jira issue when Jira is set up. Every verifier gets the same snapshot.',
+    review: 'Runs the code review on the PR at the chosen effort and writes its findings. Each finding then goes to a verifier of its own.',
+    db: 'Reads the SQL and schema changes for locks, rollout, reversibility and scale. Its findings are verified like any other; its notes go to the judge.',
+    requirements: 'Compares the change with the linked Jira issue, requirement by requirement. Its findings are verified like any other; the met / unmet list goes to the judge.',
+    architecture: "Judges the whole solution against the repository's ADRs, AGENTS.md rules, CODEOWNERS and contracts. Not verified: each concern must cite files at the head. Its concerns go to the draft and the judge.",
+    lesson: 'Builds the pr-learn walkthrough page beside the review. It feeds nothing downstream.',
+    verify: 'Checks one finding from scratch at the PR head: is it true, can real input reach it, was it already raised? Only CONFIRMED and PLAUSIBLE findings are drafted.',
+    draft: 'Writes a short GitHub review: what looks good (ticket, architecture, tests), then one line per finding worth raising, with the details in inline comments. Nothing is posted until you say so.',
+    judge: 'Decides approve, approve-with-comments or wait from the kept findings, earlier threads, the architecture concerns, CI and the review history, and reports the release risk. It does not see the draft.',
+    approval: 'Writes the approval text so that it only mentions what was actually posted.',
+    '@outcome': "The judge's call, and what was posted or approved from this run."
+  };
+  // In a process run the process stage, the judge, the draft and the outcome say what the process does instead.
+  function processDesc(P, id, k){
+    if (k === P.name) return 'The "'+P.label+'" review: checks the submission checklist and reads the change at a high level, at most a few findings, each blocking or a nit. Its findings are verified like any other.';
+    if (k === 'judge') return 'Chooses one outcome of "'+P.label+'" ('+P.outcomes.map(function(o){ return o.label; }).join(', ')+') from the kept findings, the checklist, the ticket and the architecture concerns, and gives the reason. It runs before the draft.';
+    if (k === 'fix-check') return 'Checks each change the judge asks for before the draft: callers of anything it removes, what happens to saved data and views when the flag is off, and the repository rules. A point that would break something is rewritten.';
+    if (k === 'draft') return 'Writes a short review comment: the outcome and its reason, what looks good, what to change (architecture concerns and open questions included), and the next step. The checklist stays internal. Inline comments only for blocking findings.'+(P.approve ? '' : ' This process never approves.');
+    if (id === '@outcome') return 'The outcome the judge chose, and what was posted from this run.';
+    return null;
+  }
+  function checklistBlock(d){
+    var rows = d.checklist || [];
+    if (!rows.length) return h('div',{class:'empty',text:'No checklist recorded.'});
+    var mark = { met:'✅', partial:'⚠️', missing:'❌', 'n/a':'➖', unknown:'❔' };
+    var tb = h('table',{class:'archtbl'}, h('tr',{}, h('th',{text:''}), h('th',{text:'Item'}), h('th',{text:'Note'})));
+    rows.forEach(function(c){ tb.appendChild(h('tr',{}, h('td',{title:c.status,text:mark[c.status]||'❔'}), h('td',{text:c.text}), h('td',{class:'note',text:c.note||''}))); });
+    return h('div',{}, h('b',{text:'Submission checklist'}), tb);
+  }
+  function nodeDetail(d){
+    var id = state.node;
+    if (!id) return h('div',{class:'note',text:'Click a step in the pipeline above to see its trace and result.'});
+    if (id === '@skip:draft') return h('div',{class:'detail'}, h('h3',{text:'draft · skipped'}),
+      h('div',{class:'note',text:'The review-loop hook started this run. The loop fixes the verified findings in the code and posts nothing, so no GitHub review was drafted. To post one after all, run: review-relay draft '+d.summary.pr}));
+    if (id.indexOf('@cancel:') === 0) return h('div',{class:'detail'}, h('h3',{text:id.slice(8)+' · cancelled'}),
+      h('div',{class:'note',text:'This step never started, because a step before it was stopped.'}));
+    var nodes = nodesOf(d), n = nodes.filter(function(x){ return x.name === id; })[0];
+    var st = buildStages(evs(d)), items = (st.byStage[id]||[]);
+    var traced = items.length > 0, k = kind(id);
+    var title = id === '@context' ? 'Context' : id === '@outcome' ? 'Outcome' : (verifyIdx(id) ? ('verify '+verifyIdx(id).i+'/'+verifyIdx(id).n+' · '+verifyIdx(id).file) : id);
+    var P = runProc(d);
+    var desc = (P && processDesc(P, id, k)) || STEP_DESC[id] || STEP_DESC[k];
+    var box = h('div',{class:'detail'}, h('h3',{text:title}), desc ? h('div',{class:'stepdesc',text:desc}) : null);
+    if (n){
+      var chips = h('div',{class:'dchips'});
+      chips.appendChild(h('span',{class:'chip '+(n.stopped?'warn':n.ok===false?'bad':n.running?'info':'ok'),text:n.stopped?'stopped':n.ok===false?'failed':n.running?'running':'ok'}));
+      if (n.secs != null) chips.appendChild(h('span',{class:'chip',text:fmtDur(n.secs)}));
+      else if (n.running && n.start) chips.appendChild(h('span',Object.assign({class:'chip',text:fmtDur((Date.now()-n.start)/1000)}, liveAttrs(n.start))));
+      if (n.turns) chips.appendChild(h('span',{class:'chip',text:n.turns+' turns'}));
+      if (!n.running && n.cost) chips.appendChild(h('span',{class:'chip cost',title:'what this step cost, its subagents included',text:fmtCost(n.cost)}));
+      modelChips(n, d).forEach(function(c){ chips.appendChild(c); });
+      if (traced) chips.appendChild(h('span',{class:'chip',text:items.filter(function(e){return e.kind==='call';}).length+' tool calls'}));
+      box.appendChild(chips);
+      if (n.running && canStopNow(id)){
+        var stopping = state.stopping[id];
+        box.appendChild(h('div',{style:'margin-bottom:8px'},
+          h('button',{class:'stopall',disabled:stopping?'disabled':null,onclick:function(){ doStop(id); },text:stopping?'Stopping…':'■ Stop this step'}),
+          h('span',{class:'note',style:'margin-left:10px',text:AFTER[kind(id)] ? 'Also stops: '+AFTER[kind(id)]+'.' : 'Nothing else depends on this step.'})));
+      }
+    }
+    var canTrace = !!n;
+    var tab = state.nodeTab || 'result';
+    if (canTrace){
+      var tabs = h('div',{class:'subtabs'});
+      [['trace','Tracing'],['result','Result']].forEach(function(t){
+        tabs.appendChild(h('button',{class:'stab'+(tab===t[0]?' on':''),text:t[1],onclick:function(){ state.nodeTab = t[0]; draw(); }}));
+      });
+      box.appendChild(tabs);
+    } else tab = 'result';
+
+    if (tab === 'trace'){
+      if (!traced) box.appendChild(h('div',{class:'note',text:'No tool-level trace for this step. Runs made before tracing was added only kept their summary and result files; open Result.'}));
+      else {
+        var rows = h('div',{class:'rows'}); stageRows(rows, id, items, st.t0); box.appendChild(rows);
+        var end = evs(d).filter(function(e){ return e.kind==='result' && e.stage===id; })[0];
+        if (end) box.appendChild(h('div',{class:'note mono',text:'result '+end.subtype+' · '+end.turns+' turns'+(end.models?' · '+end.models.join('+'):'')+(end.usage?' · tokens in '+end.usage.in+' out '+end.usage.out+' cache read '+end.usage.cacheRead:'')}));
+      }
+      return box;
+    }
+    // Result tab
+    if (id === '@context'){
+      addIf(box, d.jira ? jiraBlock(d.jira) : null);
+      box.appendChild(h('div',{class:'note',text:'What the verifiers were told had already been said on the PR.'}));
+      box.appendChild(h('pre',{text:d.discussion || '(none)'}));
+    } else if (id === '@outcome'){
+      addIf(box, jiraWarnBlock(d));
+      box.appendChild(d.judge ? judgeBlock(d.judge, d) : h('div',{class:'note',text:'No judgement recorded.'}));
+      addIf(box, approveBox(d));
+      box.appendChild(h('div',{class:'note',text:d.posted ? 'The review was posted to GitHub.' : d.summary.posted ? 'A payload file exists for this run, so a post was attempted from the command line.' : 'Nothing was posted from this run. Open the draft step to edit and post it.'}));
+    } else if (P && k === P.name){
+      box.appendChild(checklistBlock(d));
+      box.appendChild(h('div',{class:'note',text:'Findings the review raised, blocking first, with what each verifier decided.'}));
+      if (!d.findings.length) box.appendChild(h('div',{class:'empty',text:'No findings.'}));
+      d.findings.forEach(function(f){ box.appendChild(findingCard(f)); });
+    } else if (k === 'review'){
+      box.appendChild(h('div',{class:'note',text:'Findings the finder raised, with what each verifier decided.'}));
+      if (!d.findings.length) box.appendChild(h('div',{class:'empty',text:'No findings.'}));
+      d.findings.forEach(function(f){ box.appendChild(findingCard(f)); });
+    } else if (k === 'requirements'){
+      addIf(box, checkedAgainst(d.jira));
+      var R = d.requirements;
+      if (R && (R.coverage||[]).length){
+        R.coverage.forEach(function(c){
+          box.appendChild(h('div',{style:'margin:3px 0'}, h('span',{class:'chip '+({met:'ok',unmet:'bad',unclear:'warn'}[c.status]||''),text:c.status}), ' ', c.requirement,
+            c.evidence ? h('span',{class:'note mono',style:'margin-left:6px',text:c.evidence}) : null));
+        });
+      } else if (!n && d.jira) box.appendChild(h('div',{class:'empty',text:'Skipped: ' + jiraSkip(d.jira) + '.'}));
+      else box.appendChild(h('div',{class:'empty',text:(n && n.running) ? 'Still running…' : 'No result recorded.'}));
+      if (d.jira) addIf(box, jiraBlock(d.jira));
+      var rf = (d.findings||[]).filter(function(f){ return f.category === 'requirements'; });
+      if (rf.length){
+        box.appendChild(h('div',{class:'note',style:'margin-top:10px',text:'Findings it raised, with what each verifier decided.'}));
+        rf.forEach(function(f){ box.appendChild(findingCard(f)); });
+      }
+    } else if (k === 'db'){
+      var D = d.db, notes = D && D.notes;
+      if (notes && typeof notes === 'object' && Object.keys(notes).length){
+        [['locks','Locks'],['rollout','Rollout'],['reversibility','Reversibility'],['scale','Scale']].concat(Object.keys(notes).filter(function(x){ return ['locks','rollout','reversibility','scale'].indexOf(x) < 0; }).map(function(x){ return [x, x]; }))
+          .forEach(function(x){ if (notes[x[0]]) box.appendChild(h('div',{class:'riskrow'}, h('b',{text:x[1]+': '}), h('span',{text:String(notes[x[0]])}))); });
+      } else if (notes) box.appendChild(h('p',{text:String(notes)}));
+      else box.appendChild(h('div',{class:'empty',text:(n && n.running) ? 'Still running…' : 'No result recorded.'}));
+      var df = (d.findings||[]).filter(function(f){ return f.category === 'db'; });
+      box.appendChild(h('div',{class:'note',style:'margin-top:10px',text: df.length ? 'Findings it raised, with what each verifier decided.' : (D ? 'No findings.' : '')}));
+      df.forEach(function(f){ box.appendChild(findingCard(f)); });
+    } else if (k === 'architecture'){
+      addIf(box, msgLine(d.summary.id));
+      if (canRunArchitecture(d, n)) box.appendChild(h('div',{class:'panel'},
+        h('div',{text:n ? 'This step '+(n.stopped?'was stopped':'failed')+'.' : (d.architecture && d.architecture.skipped ? 'This step was skipped: '+d.architecture.skipped+'.' : 'This run has no architecture step.')}),
+        h('div',{class:'actions'}, h('button',{class:'btn go',disabled:state.busy.arch?'disabled':null,onclick:function(){ startArchitecture(d); },text:state.busy.arch?'Starting…':'Run architecture'}),
+          h('span',{class:'note',style:'margin:0',text:(d.findings||[]).some(function(f){ return f.verdict; }) ? 'Runs it on the same commit, then drafts and judges again with its concerns; every verdict is kept.' : 'Runs it on the same commit. The review did not get past verify, so nothing is judged again.'}))));
+      box.appendChild(architectureBlock(d, n));
+    } else if (k === 'verify'){
+      if (!verifyIdx(id)) {
+        var lows = (d.findings||[]).filter(isGrouped);
+        box.appendChild(h('div',{class:'note',text:'Low-severity findings share one verifier; one that comes back blocking is checked again on its own.'}));
+        if (!lows.length) box.appendChild(h('div',{class:'empty',text:'No verdict recorded for this step.'}));
+        lows.forEach(function(x){ box.appendChild(findingCard(x, true)); });
+      } else {
+        var f = d.findings[verifyIdx(id).i-1];
+        box.appendChild(f ? findingCard(f, true) : h('div',{class:'empty',text:'No verdict recorded for this step.'}));
+      }
+    } else if (k === 'draft'){
+      box.appendChild(draftEditor(d));
+    } else if (k === 'judge'){
+      box.appendChild(d.judge ? judgeBlock(d.judge) : h('div',{class:'empty',text:'No judgement recorded.'}));
+    } else if (k === 'fix-check'){
+      box.appendChild(fixCheckBlock(d));
+    } else if (k === 'lesson'){
+      var L = d.lesson;
+      var building = d.summary.lessonRunning || (n && n.running);
+      var canBuild = !d.summary.archived && !building;
+      if (building) box.appendChild(h('div',{class:'panel'}, h('span',{class:'spin'}), 'Building the lesson page… this takes a few minutes. It runs on its own, so you can keep working.'));
+      if (!L) {
+        if (canBuild) box.appendChild(h('div',{class:'panel'}, h('div',{text:'There is no lesson page for this run yet.'}),
+          h('div',{class:'actions'}, h('button',{class:'btn go',disabled:state.busy.lesson?'disabled':null,onclick:function(){ startLesson(d); },text:state.busy.lesson?'Starting…':'Build lesson page'}),
+            h('span',{class:'note',style:'margin:0',text:'It reads the PR and builds the walkthrough and quiz; it does not re-run the review.'}))));
+        else if (!building) box.appendChild(h('div',{class:'empty',text:'No lesson page for this run, and this is an earlier run, so one cannot be built for it.'}));
+        addIf(box, msgLine(d.summary.id));
+      } else {
+        if (canBuild) box.appendChild(h('div',{class:'actions',style:'margin-top:0'}, h('button',{class:'btn',disabled:state.busy.lesson?'disabled':null,onclick:function(){ if (confirm('Rebuild the lesson page? The current page stays on disk; a new one is written next to it.')) startLesson(d); },text:'Rebuild lesson page'})));
+        if (L.brief) box.appendChild(h('p',{text:L.brief}));
+        var links = h('div',{class:'dchips'});
+        links.appendChild(h('a',{class:'chip info',href:'/lesson/'+L.en,target:'_blank',text:'Open English page ↗'}));
+        (L.others || []).forEach(function(o){
+          var name = o.lang; try { name = new Intl.DisplayNames(['en'],{type:'language'}).of(o.lang) || o.lang; } catch (e) {}
+          links.appendChild(h('a',{class:'chip info',href:'/lesson/'+o.file,target:'_blank',text:'Open '+name+' page ↗'}));
+        });
+        box.appendChild(links);
+        box.appendChild(lessonFrame('/lesson/'+L.en+'?embed=1'));
+      }
+    }
+    return box;
+  }
+
+  function overviewPanel(d){
+    var s = d.summary, now = Date.now(), p = h('div');
+    if (!state.node && s.stages.length) state.node = runProc(d) ? runProc(d).name : 'review';
+    p.appendChild(flowPanel(d));
+    p.appendChild(nodeDetail(d));
+    var t = stagesFromTrace(evs(d));
+    t.stages = t.stages.filter(function(x){ return !x.late; });   // a lesson built later would stretch the timeline
+    if (t.stages.length){
+      var t0 = t.runStart, t1 = Math.max.apply(null, t.stages.map(function(x){ return x.end || now; }));
+      var span = Math.max(1000, t1 - t0), wf = h('div',{class:'wf'});
+      t.stages.forEach(function(x){
+        var end = x.end || now, left = (x.start - t0) / span * 100, w = Math.max(0.4, (end - x.start) / span * 100);
+        wf.appendChild(h('div',{class:'wfrow',style:'cursor:pointer',onclick:function(){ state.node = x.name; state.nodeTab = null; draw(); }},
+          h('div',{class:'wfname',title:x.name,text:x.name}),
+          h('div',{class:'track'}, h('div',{class:'bar',style:'left:'+left+'%;width:'+w+'%;background:'+(x.ok===false?'var(--bad)':color(x.name))+(x.end?'':';opacity:.55')})),
+          h('div',Object.assign({class:'wfnum',text:fmtDur((end-x.start)/1000) + (x.end?'':' · running')}, x.end ? {} : liveAttrs(x.start, '', ' · running')))));
+      });
+      p.appendChild(h('div',{class:'panel'}, h('b',{text:'Timeline'}), wf, h('div',{class:'note',text:'Real start and end times from the trace. Click a bar to open that step.'})));
+    } else if (s.stages.length){
+      var mx = Math.max.apply(null, s.stages.map(function(x){ return x.secs; })) || 1, wf2 = h('div',{class:'wf'});
+      s.stages.forEach(function(x){
+        wf2.appendChild(h('div',{class:'wfrow',style:'cursor:pointer',onclick:function(){ state.node = x.name; state.nodeTab = null; draw(); }},
+          h('div',{class:'wfname',title:x.name,text:x.name}),
+          h('div',{class:'track'}, h('div',{class:'bar',style:'left:0;width:'+(x.secs/mx*100)+'%;background:'+(x.ok?color(x.name):'var(--bad)')})),
+          h('div',{class:'wfnum',text:fmtDur(x.secs)+' · '+x.turns+' turns'})));
+      });
+      p.appendChild(h('div',{class:'panel'}, h('b',{text:'Durations'}), wf2,
+        h('div',{class:'note',text:'This run was made before tracing existed, so only durations and turns survive from its log. Runs from now on show a real timeline and every tool call.'})));
+    } else p.appendChild(h('div',{class:'empty',text:'This run has no stage data yet.'}));
+    return p;
+  }
+
+  // Offered when the step did not produce a result: skipped, failed, stopped, or a run from before it existed.
+  function canRunArchitecture(d, n){
+    var s = d.summary;
+    if (s.archived || s.status === 'running' || d.posted || s.posted) return false;
+    if (n === undefined) n = nodesOf(d).filter(function(x){ return x.name === 'architecture'; })[0];
+    if (n) return !n.running && (n.ok === false || n.stopped);
+    return !d.architecture || !!d.architecture.skipped;
+  }
+  function startArchitecture(d){
+    var id = d.summary.id; state.busy.arch = true; delete state.msg[id]; draw();
+    callApi('/api/architecture',{pr:String(d.summary.pr)}).then(function(r){
+      state.busy.arch = false;
+      if (r.status === 409 && r.j.id) { location.hash = r.j.id; return; }
+      if (!r.ok) { setMsg(id,'bad','Could not start the architecture step: '+(r.j.error||r.status)); return; }
+      watchStart(r.j.id);
+    }).catch(function(e){ state.busy.arch = false; setMsg(id,'bad',String(e)); });
+  }
+  function archChip(){ return h('span',{class:'chip src',style:'color:var(--c-architecture)',title:'raised by the architecture step',text:'architecture'}); }
+  function architectureBlock(d, n){
+    var A = d.architecture, p = h('div');
+    if (!A) { p.appendChild(h('div',{class:'empty',text:(n && n.running) ? 'Still running…' : 'No result recorded.'})); return p; }
+    if (A.skipped) { p.appendChild(h('div',{class:'empty',text:'Skipped: ' + A.skipped + '.'})); return p; }
+    var fitCls = {follows:'ok',conflicts:'bad','needs-decision':'warn'}[A.fit] || '';
+    p.appendChild(h('div',{class:'dchips'}, archChip(), h('span',{class:'chip '+fitCls,text:'fit: '+(A.fit||'?')}), h('span',{class:'chip',text:(A.concerns||[]).length+' concern(s)'})));
+    if (A.summary) p.appendChild(h('p',{text:A.summary}));
+    var calls = {};
+    ((d.judge && d.judge.architecture) || []).forEach(function(x){ calls[x.concern] = x; });
+    if ((A.concerns||[]).length){
+      var tb = h('table',{class:'archtbl'}, h('tr',{}, h('th',{text:'#'}), h('th',{text:'Concern'}), h('th',{text:'Severity'}), h('th',{text:'Kind'}), h('th',{text:'Refs'}), h('th',{text:'Owners'}), h('th',{text:'Judge'})));
+      A.concerns.forEach(function(c, i){
+        var j = calls[i+1];
+        tb.appendChild(h('tr',{},
+          h('td',{text:String(i+1)}),
+          h('td',{}, h('div',{style:'font-weight:600',text:c.title}), c.why ? h('div',{class:'note',style:'margin:2px 0',text:c.why}) : null,
+            c.alternative ? h('div',{class:'note',style:'margin:2px 0',text:'Alternative: '+c.alternative}) : null),
+          h('td',{}, h('span',{class:'chip '+(c.severity==='blocker'?'bad':c.severity==='major'?'warn':''),text:c.severity})),
+          h('td',{text:c.kind}),
+          h('td',{class:'mono',text:(c.refs||[]).join('\n'),style:'white-space:pre-wrap'}),
+          h('td',{class:'mono',text:(c.owners||[]).join('\n'),style:'white-space:pre-wrap'}),
+          h('td',{}, j ? h('span',{class:'chip '+(j.decision==='blocker'?'bad':j.decision==='outstanding'?'warn':j.decision==='dismissed'?'':'ok'),title:j.why||'',text:j.decision}) : h('span',{class:'note',text:'-'}))));
+      });
+      p.appendChild(tb);
+    } else p.appendChild(h('div',{class:'empty',text:'No concerns: the change fits the repository\'s decisions.'}));
+    if ((A.dropped||[]).length){
+      p.appendChild(h('details',{}, h('summary',{text:A.dropped.length+' concern(s) dropped as ungrounded'}),
+        h('pre',{text:A.dropped.map(function(x){ return x.title+' — '+x.why; }).join('\n')})));
+    }
+    return p;
+  }
+  function findingCard(f, open){
+    return h('div',{class:'finding'},
+      h('div',{class:'top'}, f.verdict ? verdictChip(f.verdict) : null, sourceChip(sourceOf(f)),
+        h('span',{class:'chip '+(f.severity==='high'?'bad':f.severity==='medium'?'warn':''),text:f.severity||''}),
+        f.process ? h('span',{class:'chip '+(f.blocking?'bad':''),text:f.blocking?'blocking':'nit'}) : null,
+        f.importance ? h('span',{class:'chip',text:'importance: '+f.importance}) : null,
+        h('span',{class:'file mono',text:(f.actual_file||f.file||'')+':'+(f.actual_line||f.line||'')})),
+      h('div',{style:'margin-top:6px;font-weight:600',text:f.summary||''}),
+      f.correction ? h('div',{class:'note',text:'Correction: '+f.correction}) : null,
+      f.verdict==='DUPLICATE' ? h('div',{class:'note',text:'Already raised in '+(f.prior_thread||'?')+' ('+(f.prior_outcome||'?')+') · '+((f.still_present===true||f.still_present==='true')?'STILL PRESENT':'addressed')}) : null,
+      f.new_information ? h('div',{class:'note',text:'Adds: '+f.new_information}) : null,
+      f.failure_scenario ? h('details',{open:open?'open':null}, h('summary',{text:'Failure scenario (from the finder)'}), h('pre',{text:f.failure_scenario})) : null,
+      f.reasoning ? h('details',{open:open?'open':null}, h('summary',{text:'Verifier reasoning'}), h('pre',{text:f.reasoning})) : null);
+  }
+  function findingsPanel(d){
+    if (!d.findings.length) return h('div',{class:'empty',text:'No findings in this run.'});
+    var p = h('div'); d.findings.forEach(function(f){ p.appendChild(findingCard(f)); }); return p;
+  }
+  // Each change the judge asked for, as the fix check found it: kept, or rewritten with what would have broken.
+  function fixCheckBlock(d){
+    var pts = (d.fixCheck && d.fixCheck.points) || [];
+    var before = (d.judge && (d.judge.blockers_before_fix_check || d.judge.blockers)) || [];
+    if (!pts.length) return h('div',{class:'empty',text:'No fix check recorded for this run.'});
+    var n = pts.filter(function(p){ return p.ok === false && p.revised; }).length;
+    return h('div',{class:'panel'},
+      h('div',{}, h('b',{text:'Fix check  '}), h('span',{class:'chip'+(n?' warn':' ok'),text:n+' of '+pts.length+' rewritten'})),
+      h('div',{class:'note',text:'Each change the judge asked for, checked before the draft: callers of what it removes, what happens to saved data and views when the flag is off, the written rules, and conflicts between points. The draft uses the rewritten points.'}),
+      pts.map(function(p){
+        var bad = p.ok === false && p.revised;
+        return h('div',{style:'margin-top:10px;padding-top:8px;border-top:1px solid var(--line)'},
+          h('div',{}, h('b',{text:'Point '+p.point+'  '}), h('span',{class:'chip'+(bad?' warn':' ok'),text:bad?'rewritten':'kept'})),
+          before[p.point-1] ? h('pre',{style:bad?'opacity:.7':'',text:(bad?'Judge asked: ':'')+before[p.point-1]}) : null,
+          bad && p.problem ? h('div',{}, h('b',{text:'Would break: '}), p.problem) : null,
+          bad ? h('pre',{text:'Rewritten: '+p.revised}) : null);
+      }));
+  }
+  function judgeBlock(j, d){
+    var P = runProc(d), o = P ? outcomeFor(j.recommendation, P.name) : null;
+    return h('div',{class:'panel'},
+      h('div',{}, h('b',{text:P ? 'Outcome  ' : 'Judge  '}), recChip(j.recommendation, P && P.name), ' ', h('span',{class:'chip',text:'confidence: '+j.confidence})),
+      h('pre',{text:j.reasoning||''}),
+      o && o.next ? h('div',{class:'note',text:'Next: '+o.next}) : null,
+      (j.blockers&&j.blockers.length) ? h('div',{}, h('b',{text:'Blockers'}), h('pre',{text:j.blockers.join('\n')})) : null,
+      j.ci ? h('div',{class:'note',text:'CI: '+j.ci}) : null,
+      j.prior_review_note ? h('div',{class:'note',text:'Prior reviews: '+j.prior_review_note}) : null,
+      (j.architecture&&j.architecture.length) ? h('div',{style:'margin-top:6px'}, archChip(), ' ', h('b',{text:'Architecture concerns'}),
+        h('pre',{text:j.architecture.map(function(x){ return '#'+x.concern+' '+x.decision+(x.why?': '+x.why:''); }).join('\n')})) : null,
+      riskBlock(j.risk));
+  }
+  function riskChip(level){ return h('span',{class:'chip '+(level==='high'?'bad':level==='medium'?'warn':'ok'),text:'risk: '+level}); }
+  // Ticket text found in what could be posted (the draft, the judge's reasoning, the approval text).
+  function jiraWarnBlock(d){
+    var w = d.jira && d.jira.warnings;
+    if (!w || !w.length) return null;
+    var b = h('div',{class:'panel',style:'border-color:var(--bad)'}, h('div',{style:'margin-bottom:4px'}, h('b',{text:'Ticket text in what could be posted  '}), h('span',{class:'chip bad',text:'check before posting'})));
+    w.forEach(function(x){ b.appendChild(h('div',{class:'note',style:'margin:2px 0',text:x.where+' repeats text from the Jira issue: \u201c'+x.phrases[0]+'\u201d'})); });
+    return b;
+  }
+  // The Jira issue(s) the PR links, when Jira is set up. They are used by the requirements stage and the judge.
+  function jiraSkip(j){
+    if (!(j.keys||[]).length) return 'no Jira key in the PR';
+    var e = (j.errors||[])[0];
+    return 'Jira not read' + (e && /no Atlassian connector|toolPrefix/.test(e.error) ? ' (no Atlassian connector)' : e ? ' (' + e.error.slice(0, 60) + ')' : '');
+  }
+  // The issues the requirements check ran against (the PR's own), and the ones it only read as context.
+  function jiraIssues(j, role){ return ((j && j.issues) || []).filter(function(i){ return role === 'mentioned' ? i.role === 'mentioned' : i.role !== 'mentioned'; }); }
+  function jiraLink(i){ return /^https:\/\//.test(i.url||'') ? h('a',{href:i.url,target:'_blank',rel:'noopener',title:'Open '+i.key+' in Jira',text:i.key+' ↗'}) : h('b',{text:i.key}); }
+  function checkedAgainst(j){
+    var own = jiraIssues(j), ctx = jiraIssues(j, 'mentioned');
+    if (!own.length) return null;
+    var b = h('div',{class:'panel',style:'margin:0 0 10px'}, h('b',{text:'Checked against  '}));
+    own.forEach(function(i, k){ b.appendChild(h('span',{}, k ? ' · ' : '', jiraLink(i), ' ', h('span',{class:'note',text:[i.type, i.summary].filter(Boolean).join(': ')}))); });
+    if (ctx.length) b.appendChild(h('div',{class:'note',style:'margin-top:4px'}, 'Read as context only: ', ctx.map(function(i, k){ return h('span',{}, k ? ', ' : '', jiraLink(i)); })));
+    return b;
+  }
+  function jiraBlock(j){
+    var b = h('div',{class:'jira'}, h('div',{style:'margin:0 0 6px'}, h('b',{text:'Linked Jira  '}), h('span',{class:'chip info',text:'used by the requirements check and the judge'})));
+    (j.issues||[]).forEach(function(i){
+      var link = /^https:\/\//.test(i.url||'') ? h('a',{href:i.url,target:'_blank',rel:'noopener',text:i.key}) : h('b',{text:i.key});
+      b.appendChild(h('div',{style:'margin:4px 0'}, link, ' ', h('span',{class:'chip',text:[i.type,i.status,i.priority].filter(Boolean).join(' · ')}), ' ',
+        i.role === 'mentioned' ? h('span',{class:'chip',title:'Named only in the PR description, so used as context and not checked as this PR\'s requirements',text:'context'}) : null, i.role ? ' ' : null, i.summary));
+    });
+    (j.errors||[]).forEach(function(e){ b.appendChild(h('div',{class:'note',text:e.key+' not read: '+e.error})); });
+    if (!(j.keys||[]).length) b.appendChild(h('div',{class:'note',text:'No issue key found in the PR title, branch or description.'}));
+    else if (!(j.issues||[]).length) b.appendChild(h('div',{class:'note',text:'No issue could be read, so the requirements check did not run.'}));
+    return b;
+  }
+  // Release risk: what could break production if this ships. Reported only; it never changes the judge's call.
+  function riskBlock(r){
+    if (!r || !r.level) return null;
+    var box = h('div',{class:'risk'}, h('div',{style:'margin-top:12px'}, h('b',{text:'Release risk  '}), riskChip(r.level)),
+      r.summary ? h('p',{text:r.summary}) : null);
+    (r.scenarios||[]).forEach(function(s){
+      box.appendChild(h('div',{class:'riskrow'}, h('b',{text:s.what||''}), s.where ? h('span',{class:'mono',text:'  '+s.where}) : null,
+        h('div',{class:'note',text:[s.likelihood?('likelihood: '+s.likelihood):'', s.impact?('impact: '+s.impact):'', s.reversible===false?'not reversible':(s.reversible===true?'reversible':'')].filter(Boolean).join(' · ')})));
+    });
+    [['Blast radius',r.blast_radius],['Reversibility',r.reversibility],['Rollout',r.rollout],['Detection',r.detection]].forEach(function(x){
+      if (x[1]) box.appendChild(h('div',{class:'riskrow'}, h('b',{text:x[0]+': '}), h('span',{text:x[1]})));
+    });
+    if ((r.mitigations||[]).length) box.appendChild(h('div',{class:'riskrow'}, h('b',{text:'Before or at release'}), h('ul',{}, r.mitigations.map(function(m){ return h('li',{text:m}); }))));
+    return box;
+  }
+  function callApi(path, payload){
+    return fetch(path,{method:'POST',headers:{'content-type':'application/json','x-review-relay':'1'},body:JSON.stringify(payload)})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, status:r.status, j:j}; }); });
+  }
+  function actionable(d){ return !d.summary.archived && (d.summary.status !== 'running' || d.summary.reviewDone); }
+  function setMsg(id, kind, text){ state.msg[id] = {kind:kind, text:text}; draw(); }
+  function reloadRun(id){ delete state.edit[id]; return fetch('/api/run?id='+encodeURIComponent(id)).then(function(r){ return r.json(); })
+    .then(function(d){ if (state.id === id && !d.error) { state.detail = Object.assign(d,{trace: state.events.length ? state.events : d.trace}); } draw(); loadList(); }); }
+  // Drafts made before comments carried their sources: the kept findings on the same file.
+  function draftSources(d, c){
+    var out = [];
+    (d.findings||[]).forEach(function(f){ if ((f.verdict==='CONFIRMED'||f.verdict==='PLAUSIBLE') && (f.actual_file||f.file)===c.path && out.indexOf(sourceOf(f))<0 && !/(^|-)bot$/.test(f.source||'')) out.push(sourceOf(f)); });
+    return out;
+  }
+  // How much a comment matters: the most serious severity and importance of the findings behind it. Drafts made
+  // before comments carried them fall back to the kept findings on the same file.
+  var SEV = ['high','medium','low'], IMP = ['blocking','worth-raising','nit'];
+  function topOf(fs, key, order){ return fs.map(function(f){ return f[key]; }).filter(function(v){ return order.indexOf(v) >= 0; }).sort(function(a,b){ return order.indexOf(a)-order.indexOf(b); })[0] || null; }
+  function draftRank(d, c){
+    if (c.severity !== undefined || c.importance !== undefined) return {severity:c.severity||null, importance:c.importance||null};
+    var kept = (d.findings||[]).filter(function(f){ return (f.verdict==='CONFIRMED'||f.verdict==='PLAUSIBLE') && !/(^|-)bot$/.test(f.source||''); });
+    var fs = (c.findings||[]).map(function(i){ return kept[i-1]; }).filter(Boolean);
+    if (!fs.length) fs = kept.filter(function(f){ return (f.actual_file||f.file)===c.path; });
+    return {severity:topOf(fs,'severity',SEV), importance:topOf(fs,'importance',IMP)};
+  }
+  function rankChips(r){
+    return [r.severity ? [' ', h('span',{class:'chip '+(r.severity==='high'?'bad':r.severity==='medium'?'warn':''),title:'the most serious severity among the findings this comment covers',text:r.severity})] : null,
+      r.importance ? [' ', h('span',{class:'chip '+(r.importance==='blocking'?'bad':r.importance==='worth-raising'?'warn':''),title:'how much it matters, as the verifier judged it',text:r.importance})] : null];
+  }
+  function editState(d){
+    var id = d.summary.id;
+    if (!state.edit[id]) state.edit[id] = { body: d.draft.body || '', dirty: false,
+      comments: (d.draft.comments||[]).map(function(c){ return {path:c.path, line:c.line, side:c.side||'RIGHT', body:c.body, sources:c.sources||draftSources(d, c), rank:draftRank(d, c), removed:false}; }) };
+    return state.edit[id];
+  }
+  function savePayload(ed){ return { body: ed.body, comments: ed.comments.filter(function(c){ return !c.removed; }).map(function(c){ return {path:c.path,line:c.line,side:c.side,body:c.body}; }) }; }
+
+  function saveEdits(d){
+    var id = d.summary.id, ed = editState(d);
+    return callApi('/api/draft',{id:d.summary.pr, draft:savePayload(ed)}).then(function(r){
+      if (!r.ok) { setMsg(id,'bad','Not saved: '+(r.j.error||r.status)); return false; }
+      ed.dirty = false; return true;
+    });
+  }
+  function doPost(d, force){
+    var id = d.summary.id, ed = editState(d), n = ed.comments.filter(function(c){ return !c.removed; }).length;
+    if (!force && !confirm('Post this review to PR #'+d.summary.pr+' on GitHub now?\n\nThe review body and '+n+' inline comment'+(n===1?'':'s')+', as a COMMENT review. It does not approve the PR, and it cannot be undone from here.')) return;
+    state.busy.post = true; draw();
+    var go = ed.dirty ? saveEdits(d) : Promise.resolve(true);
+    go.then(function(ok){
+      if (!ok) { state.busy.post = false; draw(); return; }
+      return callApi('/api/post',{id:d.summary.pr, confirm:'post', force:!!force}).then(function(r){
+        state.busy.post = false;
+        if (r.status === 409 && r.j.stale) { if (confirm(r.j.error+'\n\nPost anyway?')) return doPost(d, true); setMsg(id,'bad','Not posted: the PR has new commits.'); return; }
+        if (!r.ok) { setMsg(id,'bad','Not posted: '+(r.j.error||r.status)); return; }
+        state.msg[id] = {kind:'ok', text:'Posted: '+r.j.url}; reloadRun(id); setTimeout(loadInbox, 600); watchReaction(d.summary.pr, 'comment', id);
+      });
+    });
+  }
+  function doApprove(d, override, force){
+    var id = d.summary.id, rec = d.judge && d.judge.recommendation, text = state.approveText[id] != null ? state.approveText[id] : (d.approvalText || '');
+    if (!force && !override && !confirm('Approve PR #'+d.summary.pr+' on GitHub now?\n\nThe text in the box is posted with the approval. The judge said: '+(rec||'no call')+'.')) return;
+    state.busy.approve = true; draw();
+    callApi('/api/approve',{id:d.summary.pr, confirm:'approve', body:text, override:!!override, force:!!force}).then(function(r){
+      state.busy.approve = false;
+      if (r.status === 409 && r.j.needsOverride) { if (confirm(r.j.error+'\n\nThe judge advises, you decide. Approve against its advice?')) return doApprove(d, true, force); draw(); return; }
+      if (r.status === 409 && r.j.stale) { if (confirm(r.j.error+'\n\nApprove anyway?')) return doApprove(d, override, true); setMsg(id,'bad','Not approved: the PR has new commits.'); return; }
+      if (!r.ok) { setMsg(id,'bad','Not approved: '+(r.j.error||r.status)); return; }
+      state.msg[id] = {kind:'ok', text:'Approved on GitHub.'}; reloadRun(id); setTimeout(loadInbox, 600); watchReaction(d.summary.pr, 'approve', id);
+    });
+  }
+
+  // After Start review / Post / Approve the server reacts on the Slack message that asked for the
+  // review. Follow that for up to a minute and say what happened; stay quiet when there was no
+  // Slack message for the PR.
+  var REACT_KIND = { start: 'start', comment: 'comment', approve: 'approve' };
+  function watchReaction(pr, kind, id){
+    var tries = 0;
+    var t = setInterval(function(){
+      tries++;
+      fetch('/api/reactions?id='+encodeURIComponent(pr)).then(function(r){ return r.json(); }).then(function(s){
+        var x = s[kind]; if (!x && tries < 4) return;
+        if (!x || x.status === 'skipped') { clearInterval(t); return; }
+        if (x.status === 'pending' && tries < 40) return;
+        clearInterval(t);
+        var cur = state.msg[id], base = cur ? cur.text : '', kind2 = cur ? cur.kind : 'ok';
+        var line = x.status === 'ok' ? 'Reacted :'+x.emoji+': on the Slack message'+(x.where ? ' ('+x.where+')' : '')+'.'
+          : x.status === 'failed' ? 'Slack reaction failed: '+x.error : '';
+        if (!line) return;
+        state.msg[id] = {kind:kind2, text:(base ? base+' · ' : '')+line};
+        if (state.view === 'run' && state.id === id) draw();
+      }).catch(function(){ if (tries > 40) clearInterval(t); });
+    }, 2000);
+  }
+  function addIf(parent, n){ if (n) parent.appendChild(n); }
+  function msgLine(id){ var m = state.msg[id]; return m ? h('div',{class:'msg '+m.kind,text:m.text}) : null; }
+
+  function draftEditor(d){
+    var dr = d.draft;
+    if (!dr) return h('div',{class:'empty',text:'No draft: nothing survived verification.'});
+    var id = d.summary.id, can = actionable(d) && !d.posted, ed = editState(d), p = h('div');
+    if (d.posted) p.appendChild(h('div',{class:'panel'}, h('b',{text:'Posted to GitHub  '}), h('a',{href:d.posted.url,target:'_blank',rel:'noopener',text:d.posted.url})));
+    var ta = h('textarea',{class:'ta',rows:Math.min(18, Math.max(6, ed.body.split('\n').length+1)),disabled:can?null:'disabled',
+      oninput:function(e){ ed.body = e.target.value; ed.dirty = true; var b = $('#savebtn'); if (b) b.disabled = false; }});
+    ta.value = ed.body;
+    p.appendChild(h('div',{class:'panel'}, h('b',{text:'Review body'}),
+      /### Architecture/.test(ed.body) ? h('span',{style:'margin-left:8px'}, archChip(), h('span',{class:'note',style:'margin-left:6px',text:'ends with the architecture section; edit it here before posting'})) : null,
+      h('div',{style:'margin-top:6px'}, ta)));
+    ed.comments.forEach(function(c){
+      var cta = h('textarea',{class:'ta',rows:Math.min(14, Math.max(4, c.body.split('\n').length+1)),disabled:(can&&!c.removed)?null:'disabled',
+        oninput:function(e){ c.body = e.target.value; ed.dirty = true; var b = $('#savebtn'); if (b) b.disabled = false; }});
+      cta.value = c.body;
+      var box = h('div',{class:'cm'+(c.removed?' gone':'')},
+        h('div',{style:'display:flex;justify-content:space-between;gap:10px;align-items:center'}, h('span',null, h('span',{class:'mono',text:c.path+':'+c.line}), (c.sources||[]).map(function(s){ return [' ', sourceChip(s)]; }), rankChips(c.rank||{})),
+          can ? h('label',{class:'note',style:'margin:0;cursor:pointer'}, h('input',{type:'checkbox',checked:c.removed?'checked':null,onchange:function(e){ c.removed = e.target.checked; ed.dirty = true; draw(); }}), ' do not post this comment') : null),
+        h('div',{style:'margin-top:6px'}, cta));
+      p.appendChild(box);
+    });
+    var n = ed.comments.filter(function(c){ return !c.removed; }).length;
+    if (can) p.appendChild(h('div',{class:'actions'},
+      h('button',{class:'btn',id:'savebtn',disabled:ed.dirty?null:'disabled',onclick:function(){ saveEdits(d).then(function(ok){ if (ok) setMsg(id,'ok','Saved.'); }); },text:'Save edits'}),
+      h('button',{class:'btn go',disabled:state.busy.post?'disabled':null,onclick:function(){ doPost(d); },text:state.busy.post?'Posting…':'Post review to GitHub ('+n+' comment'+(n===1?'':'s')+')…'}),
+      h('span',{class:'note',style:'margin:0',text:'Edits are saved to this run before posting. Line anchors cannot be changed here.'})));
+    else if (!d.posted) p.appendChild(h('div',{class:'note',text:d.summary.archived ? 'This is an earlier run; only the latest run of a PR can be posted.' : 'A running review cannot be posted yet.'}));
+    addIf(p, msgLine(id));
+    return p;
+  }
+
+  function approveBox(d){
+    var j = d.judge, id = d.summary.id, P = runProc(d);
+    if (!j) return null;
+    if (P && !P.approve) return h('div',{class:'note',text:'The '+P.name+' process never approves: post the review comment, which states the outcome.'});
+    var can = actionable(d) && !d.approved, p = h('div',{class:'panel'});
+    p.appendChild(h('div',{}, h('b',{text:'Approve the PR  '}), recChip(j.recommendation)));
+    if (d.approved) { p.appendChild(h('div',{class:'msg ok',text:'Approved from this run on '+new Date(d.approved.t).toLocaleString()+'.'})); return p; }
+    var ta = h('textarea',{class:'ta',rows:5,disabled:can?null:'disabled',oninput:function(e){ state.approveText[id] = e.target.value; }});
+    ta.value = state.approveText[id] != null ? state.approveText[id] : (d.approvalText || '');
+    p.appendChild(h('div',{class:'note',text:'This text is posted with the approval.'})); p.appendChild(ta);
+    if (can) p.appendChild(h('div',{class:'actions'},
+      h('button',{class:(j.recommendation==='wait'?'btn danger':'btn go'),disabled:state.busy.approve?'disabled':null,onclick:function(){ doApprove(d); },text:state.busy.approve?'Approving…':'Approve PR on GitHub…'}),
+      j.recommendation==='wait' ? h('span',{class:'note',style:'margin:0',text:'The judge said wait. You will be asked to confirm against its advice.'}) : null));
+    else p.appendChild(h('div',{class:'note',text:d.summary.archived ? 'This is an earlier run; only the latest run of a PR can be approved.' : 'A running review cannot be approved yet.'}));
+    addIf(p, msgLine(id));
+    return p;
+  }
+
+  function verdictPanel(d){
+    var p = h('div');
+    addIf(p, jiraWarnBlock(d));
+    p.appendChild(d.judge ? judgeBlock(d.judge, d) : h('div',{class:'empty',text:'No judgement recorded.'}));
+    addIf(p, approveBox(d));
+    p.appendChild(draftEditor(d));
+    return p;
+  }
+
+  function toolSummary(e){
+    var inp = e.input || '', o = null;
+    try { o = JSON.parse(inp); } catch (x) {}
+    function pick(re){ var m = re.exec(inp); return m ? m[1] : ''; }
+    var s = '';
+    if (o && typeof o === 'object') s = o.command || o.file_path || o.path || o.pattern || o.description || o.skill || o.url || o.prompt || '';
+    else s = pick(/"command":"((?:[^"\\]|\\.)*)/) || pick(/"file_path":"([^"]*)/) || pick(/"pattern":"((?:[^"\\]|\\.)*)/) || pick(/"description":"((?:[^"\\]|\\.)*)/);
+    return String(s || inp).replace(/\s+/g, ' ').slice(0, 220);
+  }
+
+  function tracePanel(d){
+    var ev = evs(d);
+    if (!ev.length) return h('div',{class:'empty',text:'No tool-level trace for this run. Runs made before tracing was added only kept their summary files.'});
+    var st = buildStages(ev), filter = (state.traceFilter || '').toLowerCase(), box = h('div');
+    box.appendChild(h('input',{id:'tq',placeholder:'Filter this trace (tool name, command, file…)',value:state.traceFilter||'',style:'width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);margin-bottom:10px',
+      oninput:function(e){ state.traceFilter = e.target.value; var pos = e.target.selectionStart; draw(); var n = $('#tq'); if (n){ n.focus(); n.setSelectionRange(pos,pos); } }}));
+    st.order.forEach(function(name){
+      var items = st.byStage[name].filter(function(e){
+        if (!filter) return true;
+        return (String(e.tool||'')+' '+String(e.input||'')+' '+String(e.text||'')+' '+String(e.agentType||'')).toLowerCase().indexOf(filter) >= 0;
+      });
+      if (!items.length && filter) return;
+      var ncalls = st.byStage[name].filter(function(e){ return e.kind==='call'; }).length;
+      var det = h('details',{class:'stg',open: (state.open['s:'+name] !== false && (st.order.length <= 3 || state.open['s:'+name]))? 'open' : null,
+        ontoggle:function(e){ state.open['s:'+name] = e.target.open; }},
+        h('summary',{}, h('span',{class:'dot',style:'background:'+color(name)}), h('b',{text:name}), h('span',{class:'note',style:'margin:0',text:ncalls+' tool call'+(ncalls===1?'':'s')})));
+      stageRows(det, name, items, st.t0);
+      box.appendChild(det);
+    });
+    return box;
+  }
+  function prettyJSON(s){ try { return JSON.stringify(JSON.parse(s), null, 2); } catch (e) { return String(s); } }
+
+  function logPanel(d){ return h('pre',{text:state.logLive != null ? state.logLive : (d.progress||'')}); }
+
+  function draw(){
+    syncAsk();
+    document.title = (state.view === 'run' && state.detail && state.detail.summary) ? '#' + state.detail.summary.pr + ' · review-relay' : 'review-relay';
+    var main = $('#main'), d = state.detail;
+    var fr = state.lessonFrame, park = $('#framepark');
+    if (fr && fr.isConnected && park.moveBefore) park.moveBefore(fr, null);
+    state.frameSlot = null;
+    var keepScroll = main.scrollTop; main.textContent = '';
+    if (!d){ main.appendChild(h('div',{class:'empty',text:'Pick a run on the left.'})); return; }
+    var s = d.summary, v = s.verdicts || {};
+    main.appendChild(h('div',{style:'display:flex;gap:14px;align-items:flex-start;justify-content:space-between'}, h('h2',{}, h('a',{class:'prlink',href:'https://github.com/'+(state.slug||'')+'/pull/'+s.pr,target:'_blank',rel:'noopener',title:'Open on GitHub',text:'#'+s.pr+' '+s.title})),
+      s.canStop ? h('button',{class:'stopall',disabled:state.stopping.run?'disabled':null,onclick:function(){ doStop('run'); },text:state.stopping.run?'Stopping…':'■ Stop run'})
+        : (s.archived && s.meta) ? resumeButton(d)
+        : (!s.archived && s.status !== 'running' && s.meta) ? h('div',{style:'display:flex;gap:8px'}, resumeButton(d),
+            h('button',{class:'btn'+(newCommits(d)?' go':''),onclick:function(){ doRerun(d); },title:'Run the review again on the PR as it is now',text:'↻ Re-run review'})) : null));
+    main.appendChild(h('div',{class:'sub'}, s.meta ? (s.meta.author+' · '+s.meta.head+' · effort '+s.meta.effort+' · '+s.meta.model+' · ') : '', fmtWhen(s.when),
+      s.archived ? ' · an earlier run of this PR' : '', newCommitsChip(d), runChips(s), s.status==='running' ? h('span',{class:'live'},' ',h('span',{class:'dot running'}),' live') : null));
+    addIf(main, runStrip(s));
+    main.appendChild(h('div',{class:'cards'},
+      card('Status', s.status), (s.status==='running' && runStartOf(d)) ? liveCard('Wall time', runStartOf(d)) : card('Wall time', (s.wallExact?'':'≈')+fmtDur(s.wallSecs)), card('Steps', s.stages.length || '–'),
+      card('Findings', s.findings+' → '+(((v.CONFIRMED||0)+(v.PLAUSIBLE||0)))+' kept'),
+      card(runProc(d) ? 'Outcome' : 'Judge', s.recommendation ? recLabel(s.recommendation, s.meta && s.meta.effort) : '–'), s.risk ? card('Release risk', s.risk) : null, card('Tool calls', countCalls())));
+    var tabs = h('div',{class:'tabs'});
+    [['overview','Overview'],['findings','Findings ('+d.findings.length+')'],['trace','Trace'],['verdict','Verdict & draft'],['log','Log']].forEach(function(t){
+      tabs.appendChild(h('button',{class:'tab'+(state.tab===t[0]?' on':''),text:t[1],onclick:function(){ state.tab = t[0]; draw(); }}));
+    });
+    main.appendChild(tabs);
+    main.appendChild(state.tab==='overview'?overviewPanel(d):state.tab==='findings'?findingsPanel(d):state.tab==='trace'?tracePanel(d):state.tab==='verdict'?verdictPanel(d):logPanel(d));
+    placeFrame();
+    main.scrollTop = keepScroll;
+  }
+  // A live run redraws every few seconds. Rebuilding the lesson iframe reloaded it each time, so one
+  // frame is kept and moved with moveBefore, which keeps it loaded (where the browser has it).
+  function lessonFrame(src){
+    var fr = state.lessonFrame;
+    if (fr && fr.getAttribute('src') === src) return (state.frameSlot = h('div'));
+    if (fr) fr.remove();
+    return (state.lessonFrame = h('iframe',{src:src,sandbox:'allow-scripts allow-popups',style:'width:100%;height:720px;border:1px solid var(--line);border-radius:10px;background:#fff'}));
+  }
+  function placeFrame(){
+    var slot = state.frameSlot, fr = state.lessonFrame;
+    if (!slot || !slot.isConnected) return;
+    if (fr.isConnected && slot.parentNode.moveBefore) slot.parentNode.moveBefore(fr, slot); else slot.parentNode.insertBefore(fr, slot);
+    slot.remove();
+  }
+  function newCommits(d){ var s = d.summary, ph = state.prHead[s.pr]; return !!(ph && ph.head && s.meta && s.meta.head && ph.head.indexOf(s.meta.head) !== 0); }
+  function newCommitsChip(d){
+    var s = d.summary, ph = state.prHead[s.pr]; if (!ph || s.archived) return null;
+    if (ph.state && ph.state !== 'OPEN') return h('span',{class:'chip',style:'margin-left:8px',text:'PR is '+ph.state.toLowerCase()});
+    return newCommits(d) ? h('span',{class:'chip warn',style:'margin-left:8px',text:'new commits since this review: '+s.meta.head+' → '+ph.head.slice(0,10)}) : null;
+  }
+  function runStartOf(d){ var t = stagesFromTrace(evs(d)).runStart || (d.summary && d.summary.when); return t > 0 ? t : 0; }
+  function liveCard(k, start){ return h('div',{class:'card'}, h('div',{class:'k',text:k}), h('div',Object.assign({class:'v',text:fmtDur((Date.now()-start)/1000)}, liveAttrs(start)))); }
+  function card(k, v){ return h('div',{class:'card'}, h('div',{class:'k',text:k}), h('div',{class:'v',text:String(v)})); }
+  function countCalls(){ var ev = state.events.length ? state.events : (state.detail ? state.detail.trace : []); var n = 0; ev.forEach(function(e){ if (e.kind==='tool_end') n++; }); return ev.length ? n : '–'; }
+
+  // ---------- data ----------
+  function stopLive(){ if (state.es) { state.es.close(); state.es = null; } if (state.poll) { clearInterval(state.poll); state.poll = null; } }
+  function load(id){
+    stopLive(); if (state.lessonTimer) { clearInterval(state.lessonTimer); state.lessonTimer = null; } state.view = 'run'; $('#inbtn').classList.remove('on'); state.id = id; state.events = []; state.logLive = null; state.stopping = {}; state.msg = {}; if (state.edit[id] && !state.edit[id].dirty) delete state.edit[id]; state.traceFilter = ''; state.node = new URLSearchParams(location.search).get('node'); state.nodeTab = new URLSearchParams(location.search).get('ntab');
+    renderList();
+    fetch('/api/run?id='+encodeURIComponent(id)).then(function(r){ return r.json(); }).then(function(d){
+      if (d.error) { $('#main').textContent = d.error; return; }
+      state.detail = d; state.events = d.trace.slice(); draw(); fetchPrHead(d);
+      if (new URLSearchParams(location.search).get('rerun')) setTimeout(function(){ doRerun(d); }, 900);
+      if (d.summary.status === 'running') goLive(id);
+    });
+  }
+  function fetchPrHead(d){
+    var s = d.summary; if (s.archived || !s.meta) return;
+    fetch('/api/prhead?id='+encodeURIComponent(s.pr)).then(function(r){ return r.json(); }).then(function(j){
+      state.prHead[s.pr] = j; if (state.detail && state.detail.summary.pr === s.pr) draw();
+    }).catch(function(){});
+  }
+  // Verifiers that failed (a lost login, a network blip) or were stopped can run again on the same head,
+  // keeping every verdict that held; draft and judge then run again with all of them.
+  // Resume: failed or stopped verifiers again, or, when every verdict held but the run was cut off before the judge
+  // spoke, only draft and judge. An earlier run is first brought back as the PR's current run.
+  function resumeButton(d){
+    var s = d.summary, v = s.verdicts || {}, n = (v.ERROR||0) + (v.STOPPED||0);
+    var verified = Object.keys(v).length > 0, unjudged = verified && !d.judge && s.status !== 'done';
+    if ((!n && !unjudged) || d.posted || s.posted || newCommits(d)) return null;
+    var stamp = s.archived ? String(s.id).split('@')[1] : null;
+    var text = n ? '⟳ Resume '+n+' failed verifier'+(n===1?'':'s') : '⟳ Resume: draft and judge';
+    var title = (n ? 'Verify the '+n+' failed or stopped finding(s) again on the same commit, then draft and judge. ' : 'Every verdict held; the run stopped before the judge. Draft and judge on the same commit. ')
+      + 'Verdicts that held are kept.' + (stamp ? ' This earlier run becomes the PR\'s current run again; the current one is archived.' : '');
+    var b = h('button',{class:'btn go',title:title,text:text});
+    b.addEventListener('click', function(){
+      if (stamp && !confirm('Bring this earlier run back as the current run of #'+s.pr+' and finish it? The current run is archived, not deleted.')) return;
+      b.disabled = true; b.textContent = 'Starting…';
+      callApi('/api/resume', stamp ? {pr:String(s.pr), from:stamp} : {pr:String(s.pr)}).then(function(r){
+        if (r.status === 409 && r.j.id) { location.hash = r.j.id; return; }
+        if (!r.ok) { b.disabled = false; b.textContent = 'Resume failed: ' + (r.j.error || r.status); return; }
+        watchStart(r.j.id);
+      }).catch(function(e){ b.disabled = false; b.textContent = String(e); });
+    });
+    return b;
+  }
+  function doRerun(d){
+    var s = d.summary, m = s.meta || {}, ph = state.prHead[s.pr];
+    var hasLesson = !!d.lesson || (s.stages||[]).some(function(x){ return kind(x.name) === 'lesson'; });
+    var fresh = newCommits(d);
+    closeModal();
+    var err = h('div',{class:'msg bad',style:'margin-top:10px',text:''});
+    var effort = effortOptions(h('select',{id:'rrEffort'}), m.asked || m.effort);
+    var model = modelOptions(h('select',{id:'rrModel'}), m.model);
+    var learn = h('input',{type:'checkbox',id:'rrLearn',checked:hasLesson?'checked':null});
+    var stack = h('input',{type:'checkbox',id:'rrStack',checked:s.stack&&s.stack.length?'checked':null});
+    var full = h('input',{type:'checkbox',id:'rrFull'});
+    var go = h('button',{class:'btn go',text:'Re-run review'});
+    go.addEventListener('click', function(){
+      go.disabled = true; go.textContent = 'Starting…'; err.textContent = '';
+      callApi('/api/start',{pr:String(s.pr),effort:effort.value,model:model.value,learn:learn.checked,stack:stack.checked,full:full.checked}).then(function(r){
+        if (r.status === 409 && r.j.id) { closeModal(); location.hash = r.j.id; return; }
+        if (!r.ok) { err.textContent = r.j.error || ('Could not start ('+r.status+')'); go.disabled = false; go.textContent = 'Re-run review'; return; }
+        closeModal(); watchStart(r.j.id);
+      }).catch(function(e){ err.textContent = String(e); go.disabled = false; go.textContent = 'Re-run review'; });
+    });
+    var box = h('div',{class:'modal'}, h('h3',{text:'Re-run review of #'+s.pr}),
+      h('div',{class:'note',style:'font-size:13px',text: fresh ? ('The PR has new commits ('+m.head+' → '+ph.head.slice(0,10)+'), so this reviews the latest code.') : 'The PR has no new commits since this review.'}),
+      h('label',{text:'Effort'}), effort,
+      h('label',{text:'Main model'}), model, stageModelsNote(),
+      h('div',{class:'note',text:'Preselected from the last run: effort '+(m.asked==='auto'?'auto (it picked '+m.effort+')':(m.effort||'medium'))+(m.model?(' · '+m.model):'')+(hasLesson?' · lesson':'')+(s.stack&&s.stack.length?' · whole stack':'')+'.'}),
+      h('label',{class:'chk'}, learn, h('span',{text:'Also build the pr-learn lesson page'})),
+      h('label',{class:'chk'}, stack, h('span',{text:'Review the whole stack: when the PR is based on another PR\'s branch, review it together with every PR below it, against the default branch'})),
+      h('label',{class:'chk'}, full, h('span',{text:'Review the whole PR again: by default a re-run after new commits reviews only those commits, and earlier confirmed findings are checked again either way'})),
+      h('div',{class:'note',text:'This run stays in the history as an earlier run. Findings already raised on the PR are recognised and not repeated. Nothing is posted or approved.'}),
+      err,
+      h('div',{class:'actions',style:'justify-content:flex-end;margin-top:14px'}, h('button',{class:'btn',text:'Cancel',onclick:closeModal}), go));
+    var bg = h('div',{class:'modalbg',id:'modal',onclick:function(e){ if (e.target === bg) closeModal(); }}, box);
+    document.body.appendChild(bg); effort.focus();
+  }
+  function goLive(id){
+    if (new URLSearchParams(location.search).get('nolive')) return;
+    state.logLive = state.detail.progress || '';
+    var es = new EventSource('/api/stream?id='+encodeURIComponent(id)); state.es = es;
+    var firstTrace = true, redraw = null;
+    function later(){ if (redraw) return; redraw = setTimeout(function(){ redraw = null; if (state.id === id) draw(); }, 400); }
+    // The server sends reset at the start of every stream, reconnects included, and then the whole trace again.
+    es.addEventListener('reset', function(){ firstTrace = true; });
+    es.addEventListener('trace', function(m){
+      var e; try { e = JSON.parse(m.data); } catch (x) { return; }
+      if (firstTrace) { firstTrace = false; state.events = []; }
+      state.events.push(e); later();
+    });
+    es.addEventListener('progress', function(m){ if (state.logLive != null && state.logLive.indexOf(m.data) < 0) state.logLive += m.data + '\n'; if (/^DONE/.test(m.data)) refresh(id); });
+    state.poll = setInterval(function(){ refresh(id); }, 6000);
+  }
+  function refresh(id){
+    fetch('/api/run?id='+encodeURIComponent(id)).then(function(r){ return r.json(); }).then(function(d){
+      if (state.id !== id || d.error) return;
+      var live = d.summary.status === 'running';
+      state.detail = Object.assign(d, { trace: state.events.length ? state.events : d.trace });
+      if (!live) { stopLive(); state.logLive = null; state.events = d.trace; }
+      draw(); loadList();
+    });
+  }
+  function loadList(){ return fetch('/api/runs').then(function(r){ return r.json(); }).then(function(rs){ state.runs = rs; renderList(); }); }
+
+  // ---------- review inbox (Slack) ----------
+  function ago(sec){ var s = Math.max(0, Date.now()/1000 - sec); if (s < 3600) return Math.max(1, Math.round(s/60))+'m ago'; if (s < 86400) return Math.round(s/3600)+'h ago'; return Math.round(s/86400)+'d ago'; }
+  function setInboxCount(){ var n = $('#inn'); var c = state.inbox ? state.inbox.rows.length : 0; n.textContent = c; n.hidden = !state.inbox || !c; }
+  function loadInbox(){
+    return fetch('/api/inbox').then(function(r){ return r.json(); }).then(function(d){
+      state.inbox = d; setInboxCount();
+      if (state.view === 'inbox') drawInbox();
+      if (d.status.running && !state.inboxTimer) state.inboxTimer = setInterval(function(){ loadInbox(); }, 3000);
+      if (!d.status.running && state.inboxTimer) { clearInterval(state.inboxTimer); state.inboxTimer = null; }
+    }).catch(function(){});
+  }
+  function showInbox(){
+    stopLive(); state.view = 'inbox'; state.id = null; state.detail = null; renderList();
+    $('#inbtn').classList.add('on'); drawInbox(); loadInbox(); syncAsk(); document.title = 'Review inbox · review-relay';
+  }
+  function pollSlack(){
+    callApi('/api/inbox/poll',{}).then(function(r){ if (!r.ok) alert('Could not poll: '+(r.j.error||r.status)); loadInbox(); setTimeout(loadInbox, 600); });
+  }
+  function dismissPR(n){ callApi('/api/inbox/dismiss',{pr:n}).then(function(){ loadInbox(); }); }
+  function startLesson(d){
+    var id = d.summary.id; state.busy.lesson = true; delete state.msg[id]; draw();
+    callApi('/api/lesson',{pr:d.summary.pr}).then(function(r){
+      state.busy.lesson = false;
+      if (!r.ok) { setMsg(id,'bad','Could not start the lesson: '+(r.j.error||r.status)); return; }
+      watchLesson(id);
+    }).catch(function(e){ state.busy.lesson = false; setMsg(id,'bad',String(e)); });
+  }
+  // The lesson is its own process, so the run itself looks finished. Follow it by polling until
+  // it is no longer running (after a short grace for the process to start) or 25 minutes pass.
+  function watchLesson(id){
+    if (state.lessonTimer) clearInterval(state.lessonTimer);
+    var t0 = Date.now(), seen = false;
+    state.lessonTimer = setInterval(function(){
+      fetch('/api/run?id='+encodeURIComponent(id)).then(function(r){ return r.json(); }).then(function(d){
+        if (d.error || state.id !== id) { clearInterval(state.lessonTimer); return; }
+        if (d.summary.lessonRunning) seen = true;
+        state.events = d.trace.slice(); state.detail = d; draw();
+        if ((seen && !d.summary.lessonRunning) || (!seen && Date.now()-t0 > 20000) || Date.now()-t0 > 25*60000){ clearInterval(state.lessonTimer); loadList(); }
+      }).catch(function(){});
+    }, 4000);
+    setTimeout(function(){ if (state.id === id) fetch('/api/run?id='+encodeURIComponent(id)).then(function(r){ return r.json(); }).then(function(d){ if(!d.error){ state.events = d.trace.slice(); state.detail = d; draw(); } }); }, 1500);
+  }
+  function startFromInbox(row, effort, btn){
+    btn.disabled = true; btn.textContent = 'Starting…';
+    callApi('/api/start',{pr:String(row.pr),effort:effort,learn:false}).then(function(r){
+      if (r.status === 409 && r.j.id) { location.hash = r.j.id; return; }
+      if (!r.ok) { alert('Could not start: '+(r.j.error||r.status)); btn.disabled = false; btn.textContent = 'Start review'; return; }
+      watchStart(r.j.id); watchReaction(row.pr, 'start', r.j.id);
+    });
+  }
+  function drawInbox(){
+    var main = $('#main'), d = state.inbox; main.textContent = '';
+    var st = d ? d.status : {}, running = st.running;
+    var head = h('div',{style:'display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap'},
+      h('div',{}, h('h2',{text:'Waiting for your review'}),
+        h('div',{class:'sub',text: st.fetchedAt ? ('Last polled '+ago(st.fetchedAt/1000)+(st.added!=null?(' · '+st.added+' new message'+(st.added===1?'':'s')):'')+' · your DMs, group DMs and the configured channels') : 'Not polled yet. Poll Slack to find the PRs people have asked you to review.'}),
+        st.gapHours > 0 ? h('div',{class:'msg bad',style:'margin-top:4px',text:'The poll before this one was more than '+(st.maxPollHours||48)+' hours earlier, so about '+st.gapHours+'h of messages in between were not read.'}) : null),
+      h('button',{class:'btn go',disabled:running?'disabled':null,onclick:pollSlack},
+        running ? h('span',{}, h('span',{class:'spin'}), 'Polling Slack…') : '↻ Poll Slack'));
+    main.appendChild(head);
+    main.appendChild(h('div',{class:'note',text:'Each poll reads your Slack (read only) back to the poll before it, at least the last '+(st.pollHours||12)+' hours and at most '+(st.maxPollHours||48)+' hours'+(st.windowHours?(' (the last one read '+st.windowHours+'h)'):'')+', and adds what it finds to the list; asks stay for '+(st.retainDays||14)+' days. Each PR is checked on GitHub. It only lists open PRs that are not yours and that you have not approved at their current commit; a PR asked of a whole user group drops out once someone has approved it.'}));
+    if (st.error) main.appendChild(h('div',{class:'msg bad',style:'margin:10px 0',text:'Last poll failed: '+st.error}));
+    if (!d || !d.rows.length){
+      main.appendChild(h('div',{class:'empty',text: running ? 'Polling…' : (st.fetchedAt ? 'Nothing is waiting for you. 🎉' : '')}));
+      return;
+    }
+    d.rows.forEach(function(r){
+      var eff = effortOptions(h('select',{style:'padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)'}));
+      var go = h('button',{class:'btn go',text:'Start review'});
+      go.addEventListener('click', function(){ startFromInbox(r, eff.value, go); });
+      var run = r.run;
+      var card = h('div',{class:'prc'},
+        h('h4',{}, h('a',{href:r.url,target:'_blank',rel:'noopener',text:'#'+r.pr+' '+r.title}), r.draft ? h('span',{class:'chip',style:'margin-left:8px',text:'draft'}) : null),
+        h('div',{class:'dchips',style:'margin:4px 0 6px'}, h('span',{class:'note',style:'margin:0',text:'by '+r.author}),
+          r.reasons.map(function(x){ return h('span',{class:'chip warn',text:x}); }),
+          run ? (run.status==='running' ? h('span',{class:'chip info',text:'review running'}) : h('span',{class:'chip ok',text:'pipeline reviewed: '+(run.recommendation||run.status)+' · '+fmtWhen(run.when)})) : null));
+      r.sources.forEach(function(sc){
+        var isId = /^[UW][A-Z0-9]{7,}$/.test(sc.from || '');
+        if (isId) sc = Object.assign({}, sc, { from: sc.kind==='dm' ? sc.conversation : 'someone' });
+        var where = sc.kind==='channel' ? ('#'+sc.conversation+' · pinged '+(sc.pinged==='user_group'?'your team group':'you')+' by '+sc.from)
+          : sc.kind==='group_dm' ? ('Group DM with '+sc.conversation) : ('DM from '+sc.from);
+        card.appendChild(h('div',{class:'src'},
+          h('div',{}, h('b',{text:where}), '  ', h('span',{class:'note',style:'margin:0',text:ago(parseFloat(sc.ts))}), '  ',
+            sc.permalink ? h('a',{href:sc.permalink,target:'_blank',rel:'noopener',text:'open in Slack ↗'}) : null),
+          h('div',{class:'q',text:String(sc.text||'').replace(/\s+/g,' ').slice(0,240)})));
+      });
+      card.appendChild(h('div',{class:'actions'},
+        run && run.status !== 'running' ? h('a',{class:'btn',href:'#'+r.pr,text:'View last review'}) : null,
+        run && run.status === 'running' ? h('a',{class:'btn',href:'#'+r.pr,text:'Watch it'}) : [eff, go],
+        h('button',{class:'btn',onclick:function(){ dismissPR(r.pr); },text:'Dismiss',title:'Hide until someone pings you about it again'})));
+      main.appendChild(card);
+    });
+  }
+
+  // ---------- new review ----------
+  function closeModal(){ var m = $('#modal'); if (m) m.remove(); }
+  function openNewReview(){
+    closeModal();
+    var err = h('div',{class:'msg bad',style:'margin-top:10px',text:''});
+    var pr = h('input',{type:'text',id:'newpr',placeholder:'PR number or link, e.g. 1234',autocomplete:'off'});
+    var effort = effortOptions(h('select',{id:'neweffort'}));
+    var model = modelOptions(h('select',{id:'newmodel'}));
+    var learn = h('input',{type:'checkbox',id:'newlearn'});
+    var stack = h('input',{type:'checkbox',id:'newstack'});
+    var go = h('button',{class:'btn go',text:'Start review'});
+    function submit(){
+      go.disabled = true; go.textContent = 'Starting…'; err.textContent = '';
+      callApi('/api/start',{pr:pr.value,effort:effort.value,model:model.value,learn:learn.checked,stack:stack.checked}).then(function(r){
+        if (r.status === 409 && r.j.id) { closeModal(); location.hash = r.j.id; return; }
+        if (!r.ok) { err.textContent = r.j.error || ('Could not start ('+r.status+')'); go.disabled = false; go.textContent = 'Start review'; return; }
+        closeModal(); watchStart(r.j.id);
+      }).catch(function(e){ err.textContent = String(e); go.disabled = false; go.textContent = 'Start review'; });
+    }
+    go.addEventListener('click', submit);
+    pr.addEventListener('keydown', function(e){ if (e.key === 'Enter') submit(); });
+    var box = h('div',{class:'modal'}, h('h3',{text:'New review'}),
+      h('label',{text:'Pull request'}), pr,
+      h('label',{text:'Effort'}), effort,
+      h('label',{text:'Main model'}), model, stageModelsNote(),
+      h('label',{class:'chk'}, learn, h('span',{text:'Also build the pr-learn lesson page (same as -learn)'})),
+      h('label',{class:'chk'}, stack, h('span',{text:'Review the whole stack: when the PR is based on another PR\'s branch, review it together with every PR below it, against the default branch (same as --stack)'})),
+      h('div',{class:'note',text:'It runs the same pipeline as /review-relay and stops after the draft and the judgement. Nothing is posted or approved until you click those buttons on the finished run.'}),
+      err,
+      h('div',{class:'actions',style:'justify-content:flex-end;margin-top:14px'}, h('button',{class:'btn',text:'Cancel',onclick:closeModal}), go));
+    var bg = h('div',{class:'modalbg',id:'modal',onclick:function(e){ if (e.target === bg) closeModal(); }}, box);
+    document.body.appendChild(bg); pr.focus();
+  }
+  // The new run replaces the old run's files a moment after it starts, so wait for it to show
+  // as running before following it live.
+  function watchStart(id){
+    state.id = null; location.hash = id; if (!/^\d+$/.test(location.hash.slice(1))) return;
+    var tries = 0;
+    var t = setInterval(function(){
+      tries++;
+      fetch('/api/run?id='+encodeURIComponent(id)).then(function(r){ return r.json(); }).then(function(d){
+        if ((d.summary && d.summary.status === 'running') || tries > 20){ clearInterval(t); loadList().then(function(){ load(id); }); }
+      }).catch(function(){});
+    }, 1000);
+  }
+  $('#newbtn').addEventListener('click', openNewReview);
+  $('#inbtn').addEventListener('click', function(){ location.hash = 'inbox'; });
+  // ---------- Ask Claude: a chat about the open review, for every run (lesson or not) ----------
+  // The server gives the model the run's result (judge, risk, findings and verdicts, draft) and
+  // read-only access to the code; follow-ups resume the same session. One chat per run.
+  var askFab = null, askPanel = null, askLog = null, askTa = null, askGo = null, askTitle = null, askFor = null, askBusy = null;
+  var askData = {};
+  function askLoad(id){
+    if (askData[id]) return askData[id];
+    var v = { session: null, log: [] };
+    try { var sv = JSON.parse(sessionStorage.getItem('askrun-' + id) || 'null'); if (sv) v = sv; } catch (e) {}
+    return (askData[id] = v);
+  }
+  function askSave(id){ try { sessionStorage.setItem('askrun-' + id, JSON.stringify(askData[id])); } catch (e) {} }
+  function askInline(parent, t){
+    var re = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\))/g, last = 0, m;
+    while ((m = re.exec(t))) {
+      if (m.index > last) parent.appendChild(document.createTextNode(t.slice(last, m.index)));
+      var x = m[0], n;
+      if (x[0] === '`') n = h('code',{text:x.slice(1,-1)});
+      else if (x.slice(0,2) === '**') { n = h('strong'); askInline(n, x.slice(2,-2)); }
+      else if (x[0] === '*') { n = h('em'); askInline(n, x.slice(1,-1)); }
+      else { var k = x.indexOf(']('); n = h('a',{href:x.slice(k+2,-1),target:'_blank',rel:'noopener',text:x.slice(1,k)}); }
+      parent.appendChild(n); last = m.index + x.length;
+    }
+    if (last < t.length) parent.appendChild(document.createTextNode(t.slice(last)));
+  }
+  function askCells(line){ return line.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(function(c){ return c.trim(); }); }
+  function askRender(box, text){
+    box.textContent = '';
+    text.split(/```/).forEach(function(part, pi){
+      if (pi % 2) { var pre = h('pre'); pre.appendChild(h('code',{text:part.replace(/^[^\n]*\n/, '').replace(/\n$/, '')})); box.appendChild(pre); return; }
+      var lines = part.split('\n'), k = 0;
+      while (k < lines.length) {
+        var l = lines[k], m;
+        if (!l.trim()) { k++; continue; }
+        if ((m = /^(#{1,4})\s+(.*)$/.exec(l))) { var hd = h('div',{class:'ask-h'}); askInline(hd, m[2]); box.appendChild(hd); k++; continue; }
+        if (/^\s*\|.*\|\s*$/.test(l) && k + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[k+1])) {
+          var tb = h('table'), tr = h('tr');
+          askCells(l).forEach(function(c){ var th = h('th'); askInline(th, c); tr.appendChild(th); }); tb.appendChild(tr); k += 2;
+          while (k < lines.length && /^\s*\|.*\|\s*$/.test(lines[k])) { tr = h('tr'); askCells(lines[k]).forEach(function(c){ var td = h('td'); askInline(td, c); tr.appendChild(td); }); tb.appendChild(tr); k++; }
+          box.appendChild(h('div',{class:'ask-tbl'}, tb)); continue;
+        }
+        if ((m = /^(\s*)([-*]|\d+\.)\s+(.*)$/.exec(l))) {
+          var list = h(/\d/.test(m[2]) ? 'ol' : 'ul');
+          while (k < lines.length && (m = /^(\s*)([-*]|\d+\.)\s+(.*)$/.exec(lines[k]))) { var li = h('li'); askInline(li, m[3]); list.appendChild(li); k++; }
+          box.appendChild(list); continue;
+        }
+        var para = [];
+        while (k < lines.length && lines[k].trim() && !/^(#{1,4}\s|\s*([-*]|\d+\.)\s|\s*\|.*\|\s*$)/.test(lines[k])) { para.push(lines[k]); k++; }
+        var pe = h('p'); askInline(pe, para.join(' ')); box.appendChild(pe);
+      }
+    });
+  }
+  function askAdd(role, text){ var m = h('div',{class:'ask-msg '+role}); askRender(m, text); askLog.appendChild(m); askLog.scrollTop = askLog.scrollHeight; return m; }
+  function askRedraw(){ askLog.textContent = ''; askLoad(askFor).log.forEach(function(m){ askAdd(m.r, m.t); }); }
+  function askSetBusy(on){ askGo.textContent = on ? 'Stop' : 'Send'; askGo.className = on ? 'stop' : ''; askGo.type = on ? 'button' : 'submit'; }
+  function askSend(){
+    var q = askTa.value.trim(); if (!q || askBusy) return;
+    var id = askFor, v = askLoad(id), text = '', tools = null, ac = new AbortController();
+    askTa.value = ''; v.log.push({r:'u', t:q}); askAdd('u', q);
+    var box = askAdd('a', ''); askBusy = ac; askSetBusy(true);
+    fetch('/api/ask',{method:'POST',headers:{'content-type':'application/json','x-review-relay':'1'},body:JSON.stringify({runId:id, question:q, session:v.session}),signal:ac.signal})
+      .then(function(r){
+        if (!r.ok) return r.json().then(function(j){ throw new Error(j.error || r.status); });
+        var rd = r.body.getReader(), dec = new TextDecoder(), buf = '';
+        function pump(){
+          return rd.read().then(function(x){
+            if (x.done) return;
+            buf += dec.decode(x.value, {stream:true});
+            var lines = buf.split('\n'); buf = lines.pop();
+            lines.forEach(function(l){
+              if (!l) return; var o; try { o = JSON.parse(l); } catch (e) { return; }
+              if (o.t === 'delta') { text += o.text; askRender(box, text); askLog.scrollTop = askLog.scrollHeight; }
+              else if (o.t === 'tool') { if (!tools) { tools = h('div',{class:'ask-tool'}); askLog.insertBefore(tools, box); } tools.textContent = '· ' + o.name + '…'; }
+              else if (o.t === 'done') { if (o.session) v.session = o.session; }
+              else if (o.t === 'error') { text += (text ? '\n' : '') + 'Error: ' + o.error; box.className = 'ask-msg e'; askRender(box, text); }
+            });
+            return pump();
+          });
+        }
+        return pump();
+      })
+      .catch(function(err){ if (err.name === 'AbortError') text += ' (stopped)'; else { text += (text ? '\n' : '') + 'Error: ' + err.message; box.className = 'ask-msg e'; } askRender(box, text); })
+      .then(function(){ if (tools) tools.remove(); askBusy = null; askSetBusy(false); v.log.push({r:'a', t:text}); askSave(id); });
+  }
+  function buildAsk(){
+    askFab = h('button',{class:'ask-fab',text:'Ask Claude',title:'Ask about this review: why a finding, what the risk means, whether the code does what is claimed'});
+    askTitle = h('span');
+    var fresh = h('button',{text:'New chat'}), close = h('button',{text:'Close'});
+    askLog = h('div',{class:'ask-log'});
+    askTa = h('textarea',{placeholder:'Ask about this review, Enter to send'});
+    askGo = h('button',{type:'submit',text:'Send'});
+    var form = h('form',{class:'ask-form'}, askTa, askGo);
+    askPanel = h('div',{class:'ask-panel'}, h('div',{class:'ask-head'}, askTitle, fresh, close), askLog, form);
+    document.body.appendChild(askFab); document.body.appendChild(askPanel);
+    askFab.addEventListener('click', function(){ askPanel.classList.add('open'); askFab.style.display = 'none'; askTa.focus(); });
+    close.addEventListener('click', function(){ askPanel.classList.remove('open'); askFab.style.display = ''; });
+    fresh.addEventListener('click', function(){ if (askBusy) askBusy.abort(); var v = askLoad(askFor); v.session = null; v.log = []; askSave(askFor); askRedraw(); });
+    askGo.addEventListener('click', function(){ if (askBusy) askBusy.abort(); });
+    askTa.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+    form.addEventListener('submit', function(e){ e.preventDefault(); askSend(); });
+  }
+  function syncAsk(){
+    if (!askFab) { if (!document.body) return; buildAsk(); }
+    var on = state.view === 'run' && state.id;
+    if (!on) { askPanel.classList.remove('open'); askFab.style.display = 'none'; return; }
+    if (askFor !== state.id) {
+      askFor = state.id; var sm = state.detail && state.detail.summary;
+      askTitle.textContent = 'Ask Claude about #' + (sm && sm.id === state.id ? sm.pr : state.id);
+      askRedraw();
+    }
+    if (!askPanel.classList.contains('open')) askFab.style.display = '';
+  }
+
+  // About: name, version, author and the repository, from the server (package.json when it has them).
+  fetch('/api/about').then(function(r){ return r.json(); }).then(function(a){
+    var box = $('#about'); if (!box) return;
+    box.appendChild(h('span',{}, h('b',{text:a.name || 'review-relay'}), a.version ? ' v'+a.version : ''));
+    if (a.author) box.appendChild(h('span',{text:'by '+a.author}));
+    if (a.url && /^https:\/\/github\.com\//.test(a.url)) box.appendChild(h('a',{href:a.url,target:'_blank',rel:'noopener',title:'Where this copy comes from: '+a.url,text:(a.repo || 'GitHub')+' ↗'}));
+    if (a.license) box.appendChild(h('span',{text:a.license}));
+  }).catch(function(){});
+  // Coming back to this tab (switching to it, or focusing the window) refreshes what is on screen, so
+  // the page is never stale after time away: the history list, the inbox badge, and the open run.
+  // The open run is left alone while you are typing in a box (a half-edited draft), and a run that
+  // is live again gets its stream reconnected.
+  var lastReturnRefresh = 0;
+  function refreshOnReturn(){
+    if (document.hidden) return;
+    var now = Date.now(); if (now - lastReturnRefresh < 1500) return; lastReturnRefresh = now;
+    loadList(); loadInbox();
+    if (state.view !== 'run' || !state.id) return;
+    var a = document.activeElement, typing = a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && (a.type === 'text' || a.type === 'search')));
+    if (typing) return;
+    var id = state.id;
+    fetch('/api/run?id='+encodeURIComponent(id)).then(function(r){ return r.json(); }).then(function(d){
+      if (state.id !== id || d.error) return;
+      var live = d.summary.status === 'running';
+      state.detail = Object.assign(d, { trace: state.events.length ? state.events : d.trace });
+      if (!live) { stopLive(); state.logLive = null; state.events = d.trace; }
+      else if (!state.es && !new URLSearchParams(location.search).get('nolive')) goLive(id);
+      draw();
+    }).catch(function(){});
+  }
+  document.addEventListener('visibilitychange', refreshOnReturn);
+  window.addEventListener('focus', refreshOnReturn);
+  // The inbox badge and list follow GitHub: refresh once a minute while the page is visible.
+  setInterval(function(){ if (!document.hidden) loadInbox(); }, 60000);
+  if (new URLSearchParams(location.search).get('new')) setTimeout(openNewReview, 300);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeModal(); });
+
+  $('#q').addEventListener('input', function(e){ state.filter = e.target.value; renderList(); });
+  window.addEventListener('hashchange', function(){ var id = location.hash.slice(1); if (id === 'inbox') { showInbox(); return; } if (id && (id !== state.id || state.view === 'inbox')) load(id); });
+  fetch('/api/processes').then(function(r){ return r.json(); }).then(function(p){
+    state.processes = Array.isArray(p) ? p : [];
+    state.processes.forEach(function(x){ AFTER[x.name] = AFTER.review; });
+    renderList(); if (state.detail) draw();
+  }).catch(function(){});
+  fetch('/api/models').then(function(r){ return r.json(); }).then(function(m){ if (m && Array.isArray(m.models)) state.models = m; }).catch(function(){});
+  fetch('/api/config').then(function(r){ return r.json(); }).then(function(c){ state.slug = c.slug || ''; if (state.detail) draw(); }).catch(function(){});
+  loadList().then(function(){
+    var want = location.hash.slice(1);
+    loadInbox();
+    if (want === 'inbox') { showInbox(); return; }
+    var pick = want ? (state.runs.filter(function(r){ return r.id === want; })[0] || state.runs.filter(function(r){ return r.pr === want; })[0]) : state.runs[0];
+    if (pick) { location.hash = pick.id; load(pick.id); }
+  });
+})();
+
+(function(){
+  var root=document.documentElement, btns=document.querySelectorAll('[data-theme-set]');
+  function cur(){try{var t=localStorage.getItem('rr-theme');return t==='light'||t==='dark'?t:'auto'}catch(e){return 'auto'}}
+  function apply(t){
+    if(t==='auto')delete root.dataset.theme;else root.dataset.theme=t;
+    btns.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.themeSet===t))});
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){
+    var t=b.dataset.themeSet;try{if(t==='auto')localStorage.removeItem('rr-theme');else localStorage.setItem('rr-theme',t)}catch(e){}
+    apply(t);
+  })});
+  apply(cur());
+})();
+</script>
+</body>
+</html>

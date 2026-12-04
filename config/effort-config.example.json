@@ -1,0 +1,8 @@
+{
+  "tiers": { "trivial": "low", "lite": "medium", "full": "high" },
+  "riskEffort": "high",
+  "testWeight": 0.5,
+  "riskPaths": ["CODEOWNERS", ".github/workflows/**"],
+  "securityPaths": ["**/auth/**", "**/authz/**"],
+  "pathFilters": ["**", "!**/__generated__/**", "!**/*.pb.go"]
+}

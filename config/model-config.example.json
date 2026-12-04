@@ -1,0 +1,8 @@
+{
+  "stages": {
+    "approval": "claude-haiku-5-5",
+    "lesson": "claude-opus-5-5",
+    "verify": "claude-opus-5-5"
+  },
+  "choices": []
+}

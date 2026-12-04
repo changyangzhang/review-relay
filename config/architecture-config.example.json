@@ -1,0 +1,6 @@
+{
+  "mode": "auto",
+  "minEffort": "high",
+  "maxFiles": 15,
+  "signals": ["**/auth/**", "deploy/**"]
+}

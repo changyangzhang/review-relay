@@ -1,0 +1,38 @@
+{
+  "label": "external contribution",
+  "source": "https://github.com/changyangzhang/review-relay/blob/main/docs/configuration.md#process-mode",
+  "effort": "high",
+  "reader": "The author is from outside the team and may not know the codebase: every point must say what to change and where, in plain words.",
+  "checklist": [
+    { "id": "problem", "text": "The PR says what problem it solves and for whom", "how": "PR description, or the linked ticket when there is one" },
+    { "id": "size", "text": "Small enough to review: roughly 500 changed lines or fewer, not counting generated files", "how": "additions + deletions, leaving out lockfiles and generated code" },
+    { "id": "tests", "text": "Tests cover the new behaviour", "how": "the diff" }
+  ],
+  "focus": [
+    "Solves the stated problem, and only that: no unrelated refactors or reformatting",
+    "Reuses what the repository already has instead of adding a second helper, client or query for the same thing (search for it)",
+    "Changes behaviour the project chose on purpose (check the history and the docs before calling it a bug fix)",
+    "Follows the repository's own rules (CLAUDE.md, AGENTS.md, CONTRIBUTING, lint config)",
+    "Security, error handling and performance on realistic input"
+  ],
+  "architecture": "auto",
+  "approve": true,
+  "maxFindings": 8,
+  "outcomes": [
+    { "id": "accept", "label": "Accept", "tone": "ok",
+      "when": "Correct, fits the codebase and its decisions; at most nits",
+      "next": "A maintainer merges it, fixing any nits themselves" },
+    { "id": "revise", "label": "Revise and resubmit", "tone": "warn",
+      "when": "The approach is right, with specific issues the author can fix",
+      "next": "The author addresses the numbered points and pushes; the PR is reviewed again" },
+    { "id": "decline", "label": "Decline", "tone": "bad",
+      "when": "Wrong approach, duplicates existing functionality, or conflicts with a decision the project made",
+      "next": "The PR is closed with the reason; the author may open a new one with a different approach" }
+  ],
+  "outcomeRules": [
+    "Conflicts with a recorded decision or a deliberate product choice, and fixing it means a different approach: decline, citing the decision",
+    "Follows the project's decisions: code quality alone decides between accept and revise",
+    "A missing checklist item does not decide the outcome on its own: it stays in the run's checklist, and the comment names it only when it decides the outcome",
+    "Always give the reason: a clear no with a reason is better than no answer"
+  ]
+}

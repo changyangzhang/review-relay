@@ -1,0 +1,11 @@
+{
+  "name": "",
+  "strong_in": ["go", "sql"],
+  "some_experience": ["react"],
+  "new_to": ["kafka"],
+  "never_used": ["goroutines", "channels"],
+  "analogy_language": "typescript",
+  "plain_english": true,
+  "languages": ["en"],
+  "notes": "Copy this file to ~/.claude/pr-learn/profile.json and edit. If the file is missing, the skill runs a short survey and writes it for you."
+}

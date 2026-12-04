@@ -1,0 +1,410 @@
+{
+  "pr": 123,
+  "repo": "acme/shop",
+  "title": "orders: retry the payment gateway on timeout",
+  "heading": "What happens when the payment gateway times out during checkout",
+  "eyebrow": "acme/shop · orders · PR #123",
+  "lede": "This page follows one checkout request from the browser to the payment gateway and back. It shows the path before this PR, where a timeout becomes an error page, and after it, where the request is retried once. Steps marked #123 are the ones this PR added or changed.",
+  "question": "A customer clicks Pay and the gateway does not answer within 3 seconds. What do they see?",
+  "stats": "open · approved · +64 / -9 · 3 files · retry-payment-timeout @ 4f2a9c1",
+  "source": {
+    "blobBase": "https://github.com/acme/shop/blob/4f2a9c1d0e7b5a6c8d9e0f1a2b3c4d5e6f708192",
+    "branch": "retry-payment-timeout",
+    "sha": "4f2a9c1"
+  },
+  "layers": [
+    {
+      "id": "web",
+      "label": "Browser"
+    },
+    {
+      "id": "api",
+      "label": "API handler"
+    },
+    {
+      "id": "core",
+      "label": "Business logic"
+    },
+    {
+      "id": "ext",
+      "label": "Payment gateway"
+    }
+  ],
+  "diagram": {
+    "title": "The layers",
+    "intro": "A checkout request passes through four layers. The new retry loop sits in the business logic layer, so the browser never sees the first timeout.",
+    "participants": [
+      {
+        "id": "B",
+        "label": "Checkout page",
+        "sub": "web/checkout.tsx",
+        "layer": "web"
+      },
+      {
+        "id": "H",
+        "label": "POST /checkout",
+        "sub": "internal/api/checkout.go",
+        "layer": "api"
+      },
+      {
+        "id": "P",
+        "label": "Payments",
+        "sub": "internal/orders/payments.go",
+        "layer": "core"
+      },
+      {
+        "id": "G",
+        "label": "Gateway client",
+        "sub": "internal/gateway/client.go",
+        "layer": "ext"
+      }
+    ],
+    "messages": [
+      {
+        "kind": "divider",
+        "text": "Every checkout"
+      },
+      {
+        "from": "B",
+        "to": "H",
+        "text": "POST /checkout {order: 77}",
+        "step": 1
+      },
+      {
+        "from": "H",
+        "to": "P",
+        "text": "Charge(order 77)",
+        "step": 2
+      },
+      {
+        "from": "P",
+        "to": "G",
+        "text": "Authorize(amount 40.00)",
+        "step": 3
+      },
+      {
+        "from": "G",
+        "to": "P",
+        "kind": "return",
+        "text": "timeout after 3s",
+        "step": 3
+      },
+      {
+        "from": "P",
+        "to": "P",
+        "text": "wait 200ms, try again",
+        "step": 4
+      },
+      {
+        "from": "P",
+        "to": "G",
+        "text": "Authorize(amount 40.00)",
+        "step": 4
+      },
+      {
+        "from": "G",
+        "to": "P",
+        "kind": "return",
+        "text": "approved, id pay_9"
+      },
+      {
+        "from": "P",
+        "to": "H",
+        "kind": "return",
+        "text": "paid"
+      },
+      {
+        "from": "H",
+        "to": "B",
+        "kind": "return",
+        "text": "200 {status: paid}"
+      }
+    ]
+  },
+  "phases": [
+    {
+      "eyebrow": "Phase 1 · the request arrives",
+      "title": "From the button to the business logic",
+      "intro": "These steps are unchanged. Order 77 is the order used by the test `TestCharge_retriesOnTimeout`.",
+      "steps": [
+        {
+          "title": "The handler decodes the request",
+          "layer": "api",
+          "where": [
+            {
+              "path": "internal/api/checkout.go",
+              "line": 41,
+              "text": "checkout.go:41 Checkout"
+            }
+          ],
+          "blocks": [
+            {
+              "type": "p",
+              "text": "`Checkout` reads the JSON body and calls `payments.Charge(ctx, orderID)`. Nothing else happens here."
+            },
+            {
+              "type": "table",
+              "caption": "The input we follow",
+              "headers": [
+                "field",
+                "value"
+              ],
+              "rows": [
+                [
+                  "order",
+                  "77"
+                ],
+                [
+                  "amount",
+                  "40.00"
+                ],
+                [
+                  "gateway timeout",
+                  "3s"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Charge asks the gateway once, before this PR",
+          "layer": "core",
+          "where": [
+            {
+              "path": "internal/orders/payments.go",
+              "line": 58,
+              "text": "payments.go:58 Charge"
+            }
+          ],
+          "blocks": [
+            {
+              "type": "code",
+              "label": "payments.go, before",
+              "lines": [
+                {
+                  "t": "func (p *Payments) Charge(ctx context.Context, id int) error {",
+                  "k": "ctx"
+                },
+                {
+                  "t": "    return p.gw.Authorize(ctx, id)",
+                  "k": "ctx"
+                },
+                {
+                  "t": "}",
+                  "k": "ctx"
+                }
+              ]
+            },
+            {
+              "type": "callout",
+              "kind": "wrong",
+              "text": "It looks harmless, but `Authorize` returns `context.DeadlineExceeded` after 3 seconds, and `Charge` passes that error straight up. The customer sees the error page."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eyebrow": "Phase 2 · the change",
+      "title": "One retry, only for timeouts",
+      "intro": "The PR wraps the call in a loop. Only a timeout is retried; a declined card is not.",
+      "steps": [
+        {
+          "title": "The gateway times out",
+          "layer": "ext",
+          "where": [
+            {
+              "path": "internal/gateway/client.go",
+              "line": 77,
+              "text": "client.go:77 Authorize"
+            }
+          ],
+          "blocks": [
+            {
+              "type": "p",
+              "text": "The client sets a 3 second deadline. When it passes, `Authorize` returns an error that wraps `context.DeadlineExceeded`."
+            }
+          ]
+        },
+        {
+          "title": "Charge retries once after 200 ms",
+          "layer": "core",
+          "pr": true,
+          "where": [
+            {
+              "path": "internal/orders/payments.go",
+              "line": 58,
+              "text": "payments.go:58 Charge"
+            },
+            {
+              "path": "internal/orders/payments.go",
+              "line": 71
+            }
+          ],
+          "blocks": [
+            {
+              "type": "code",
+              "label": "payments.go, after",
+              "lines": [
+                {
+                  "t": "     err := p.gw.Authorize(ctx, id)",
+                  "k": "ctx"
+                },
+                {
+                  "t": "-    return err",
+                  "k": "del"
+                },
+                {
+                  "t": "+    if errors.Is(err, context.DeadlineExceeded) {",
+                  "k": "add"
+                },
+                {
+                  "t": "+        time.Sleep(200 * time.Millisecond)",
+                  "k": "add"
+                },
+                {
+                  "t": "+        err = p.gw.Authorize(ctx, id)",
+                  "k": "add"
+                },
+                {
+                  "t": "+    }",
+                  "k": "add"
+                },
+                {
+                  "t": "+    return err",
+                  "k": "add"
+                }
+              ]
+            },
+            {
+              "type": "table",
+              "caption": "What happens to order 77",
+              "headers": [
+                "attempt",
+                "gateway answer",
+                "result"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "timeout after 3s",
+                  "retry"
+                ],
+                [
+                  "2",
+                  "approved, id pay_9",
+                  "paid"
+                ]
+              ],
+              "mark": [
+                1
+              ]
+            },
+            {
+              "type": "callout",
+              "kind": "note",
+              "text": "`errors.Is` looks inside wrapped errors. A plain `err == context.DeadlineExceeded` would miss the wrapped one."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "case": "The first call times out and the retry answers",
+      "input": "Authorize: timeout after 3 s, then 200 OK",
+      "result": "Charge returns the second answer. The customer sees the receipt, about 3.2 s after clicking Pay.",
+      "where": [
+        {
+          "path": "internal/orders/payments.go",
+          "line": 71
+        }
+      ],
+      "pr": true,
+      "test": "TestChargeRetriesOnceOnTimeout"
+    },
+    {
+      "case": "Both calls time out",
+      "input": "Authorize: timeout, timeout",
+      "result": "Charge stops after the second try; it never tries a third time. The total wait is about 6.2 s.",
+      "where": [
+        {
+          "path": "internal/orders/payments.go",
+          "line": 74
+        }
+      ],
+      "pr": true,
+      "test": "TestChargeGivesUpAfterTwoTimeouts"
+    },
+    {
+      "case": "The gateway answers in exactly 3 s",
+      "input": "Authorize: 200 OK at 3000 ms",
+      "result": "The client's deadline is 3 s, so an answer at the deadline counts as a timeout and is retried. That looks like the intended reading, though nothing in the PR says so.",
+      "where": [
+        {
+          "path": "internal/gateway/client.go",
+          "line": 77
+        }
+      ],
+      "pr": false
+    }
+  ],
+  "errors": [
+    {
+      "case": "The gateway declines the card",
+      "input": "Authorize: 402 card_declined",
+      "result": "Not retried: only a timeout is. Charge returns `ErrDeclined` at once.",
+      "seen": "\"Your card was declined\", with no retry delay.",
+      "where": [
+        {
+          "path": "internal/orders/payments.go",
+          "line": 66
+        }
+      ],
+      "pr": true,
+      "test": "TestChargeDoesNotRetryDecline"
+    },
+    {
+      "case": "The retry also times out",
+      "input": "Authorize: timeout, timeout",
+      "result": "Charge wraps the second error as `ErrGatewayTimeout` and returns it; the handler maps it to 504.",
+      "seen": "The \"Payment is taking longer than usual\" page, as before this PR.",
+      "where": [
+        {
+          "path": "internal/orders/payments.go",
+          "line": 74
+        },
+        {
+          "path": "internal/api/checkout.go",
+          "line": 63
+        }
+      ],
+      "pr": true,
+      "test": "TestChargeGivesUpAfterTwoTimeouts"
+    },
+    {
+      "case": "The request is cancelled while waiting 200 ms",
+      "input": "ctx cancelled during the back-off",
+      "result": "Charge returns `ctx.Err()` without the second call, so a customer who closes the tab is not charged late.",
+      "where": [
+        {
+          "path": "internal/orders/payments.go",
+          "line": 69
+        }
+      ],
+      "pr": true
+    }
+  ],
+  "cards": [
+    {
+      "title": "How it is tested",
+      "text": "`TestCharge_retriesOnTimeout` uses a fake gateway that times out once and then approves. A second test checks that a declined card is not retried."
+    },
+    {
+      "title": "What to ask in review",
+      "text": "If the first attempt succeeded at the gateway but the answer was lost, the retry could charge twice. The PR does not send an idempotency key."
+    }
+  ],
+  "footer": "Line numbers are from branch retry-payment-timeout at 4f2a9c1 and drift as the code changes. This example is invented; it shows the format only."
+}
