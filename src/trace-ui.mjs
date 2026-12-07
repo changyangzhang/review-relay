@@ -18,6 +18,7 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { englishPage, otherPages } from "./lesson-lang.mjs";
 import { pidAlive } from "./runpid.mjs";
+import { headerLines } from "./progress-header.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const sh = promisify(execFile);
@@ -38,9 +39,10 @@ function dirFor(runs, id) {
 export function parseProgress(text) {
   const lines = (text ?? "").split("\n");
   const out = { title: null, meta: null, stages: [], judgement: null, done: null, cancelled: [] };
-  const head = /^#(\d+) (.*)$/.exec(lines[0] ?? "");
+  const hdr = headerLines(text);
+  const head = /^#(\d+) (.*)$/.exec(hdr.title);
   if (head) { out.pr = head[1]; out.title = head[2]; }
-  const m2 = /^ {2}(.+?) · (\w{6,}) · effort ([\w-]+) · (.+)$/.exec(lines[1] ?? "");
+  const m2 = /^ {2}(.+?) · (\w{6,}) · effort ([\w-]+) · (.+)$/.exec(hdr.meta);
   if (m2) out.meta = { author: m2[1], head: m2[2], effort: m2[3], model: m2[4] };
   // What the run was started with, for the re-run dialog: auto is logged as the level it picked.
   if (out.meta) out.meta.asked = lines.some((l) => /^ {2}effort auto -> /.test(l)) ? "auto" : out.meta.effort;

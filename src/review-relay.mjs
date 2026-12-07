@@ -46,6 +46,7 @@ import { blameAt, filesFromDiff, gatherRelated, introducedBy, stackBelow } from 
 import { gatherPrState, renderPrState } from "./prstate.mjs";
 import { DEFAULT_MODEL, loadModelConfig, modelFor } from "./models.mjs";
 import { englishPage } from "./lesson-lang.mjs";
+import { headerLines } from "./progress-header.mjs";
 
 const sh = promisify(execFile);
 let MODEL = DEFAULT_MODEL;
@@ -328,7 +329,7 @@ async function waitForLesson(work) {
 async function archivedRuns(work, max = 6) {
   const stamps = (await readdir(join(work, "archive")).catch(() => [])).filter((d) => /^\d{8}-\d{6}$/.test(d)).sort().reverse();
   return Promise.all(stamps.slice(0, max).map(async (stamp) => ({ stamp,
-    head: HEADER.exec((await readFile(join(work, "archive", stamp, "progress.log"), "utf8").catch(() => "")).split("\n")[1] ?? "")?.[1] ?? null,
+    head: HEADER.exec(headerLines(await readFile(join(work, "archive", stamp, "progress.log"), "utf8").catch(() => "")).meta)?.[1] ?? null,
     verified: await readJSONFile(join(work, "archive", stamp, "verified.json")),
     architecture: await readJSONFile(join(work, "archive", stamp, "architecture.json")) })));
 }
@@ -836,7 +837,7 @@ async function processDecision({ proc, url, head, f, effort, kept, alreadyRaised
 
 // The second line of progress.log: "  <author> · <head> · effort <effort> · <model>".
 const HEADER = /^ {2}.+? · (\w{6,}) · effort ([\w-]+) · (.+)$/;
-const runEffort = (work) => HEADER.exec((existsSync(join(work, "progress.log")) ? readFileSync(join(work, "progress.log"), "utf8") : "").split("\n")[1] ?? "")?.[2] ?? null;
+const runEffort = (work) => HEADER.exec(headerLines(existsSync(join(work, "progress.log")) ? readFileSync(join(work, "progress.log"), "utf8") : "").meta)?.[2] ?? null;
 
 // `post` and `approve` act on a run that already happened, so a caller without a TTY can
 // split the decision out: run the pipeline, show a human the draft, come back on a yes.
@@ -867,7 +868,7 @@ async function reopenRun(num, verb) {
   if (!existsSync(f("progress.log"))) throw new Error(`#${num} has no run to ${verb}; start a review first`);
   if (livePidSync(f("run.pid"))) throw new Error(`#${num} is still running`);
   if (existsSync(f("posted.json"))) throw new Error(`#${num}'s draft was already posted; start a new review instead`);
-  const header = readFileSync(f("progress.log"), "utf8").split("\n")[1] ?? "";
+  const header = headerLines(readFileSync(f("progress.log"), "utf8")).meta;
   const m = HEADER.exec(header);
   if (!m) throw new Error(`cannot read the head and effort of #${num}'s run`);
   const [, shortHead, effort, model] = m;
@@ -908,7 +909,7 @@ async function resumeRun(num, from = null) {
     const other = await liveRun(work);
     if (other) throw new Error(`#${num} already has a review running (pid ${other}); stop it in the viewer or wait for it to finish`);
     // Checked before anything moves: a run of an older head is not worth bringing back.
-    const header = (await readFile(join(work, "archive", String(from), "progress.log"), "utf8").catch(() => "")).split("\n")[1] ?? "";
+    const header = headerLines(await readFile(join(work, "archive", String(from), "progress.log"), "utf8").catch(() => "")).meta;
     const was = HEADER.exec(header)?.[1];
     const { stdout } = await sh("gh", ["pr", "view", num, "--json", "headRefOid", "--jq", ".headRefOid"], { cwd: REPO });
     if (was && !stdout.trim().startsWith(was)) throw new Error(`#${num} has new commits since that run (${was} -> ${stdout.trim().slice(0, 10)}); start a new review instead`);
