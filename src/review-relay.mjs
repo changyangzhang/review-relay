@@ -765,6 +765,8 @@ async function decide({ num, url, head, work, effort, discussion, jira, dbOut, r
     console.log(draft.body);
     for (const c of draft.comments ?? []) console.log(`\n── ${c.path}:${c.line} ──\n${c.body}`);
     console.log("─".repeat(72));
+    // Calls that are not the author's to make: for the reviewer only, never posted.
+    for (const q of draft.for_reviewer ?? []) console.log(`For you (not posted): ${q.question}${q.who ? ` (decides: ${q.who})` : ""}`);
   }
   progress(`JUDGEMENT: ${judgement.recommendation} (confidence: ${judgement.confidence})`);
   if (proc) { const o = requireOutcome(proc, judgement.recommendation); console.log(`Outcome: ${o.label}${o.next ? ` · next: ${o.next}` : ""}`); }

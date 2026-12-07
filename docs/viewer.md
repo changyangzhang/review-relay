@@ -39,7 +39,8 @@ boxes, with one verifier per finding and its verdict. The selected step's Result
 **Acting on a review**
 - **Verdict & draft:** read the judge's call, its release-risk assessment and the drafted review, edit the body and each inline comment (or
   tick "do not post this comment"), then `Post review to GitHub`. Each inline comment is tagged with the steps that raised it
-  and with the most serious severity (high, medium, low) and importance (blocking, worth-raising, nit) of the findings it covers. Edit the approval text and `Approve PR on GitHub`.
+  and with the most serious severity (high, medium, low) and importance (blocking, worth-raising, nit) of the findings it covers. Above the body, "For you (not posted)" lists calls that are not the author's to make, with who
+  decides; they are never posted. Edit the approval text and `Approve PR on GitHub`.
   Every click asks for confirmation; stale reviews (new commits since) are refused unless you override.
 - **New review / Re-run:** start a review from a PR number or link, pick the effort (`auto` by default) and the main model from a dropdown (a note lists the steps that run on their own model), and re-run when new
   commits land. Re-run preselects everything the last run was started with: its effort (`auto` stays `auto`, a process

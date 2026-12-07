@@ -583,8 +583,13 @@ thread it builds on rather than restating the original point.
 A finding with "introduced_by" sits on a line another PR wrote (one this PR is stacked on or combines). Its line under
 "Findings" names that PR ("in #123"), and it never gets an inline comment here.
 
-A finding with "decision_needed" is true but its fix is someone's call: write its line as that question, addressed to
-who decides (in a code span, never a bare @), not as a defect to fix.
+WHO READS IT. The review is posted by the reviewer for the author to read. A question in the body or a comment is a
+plain question to the author ("Is the empty case meant to return all rows?"), never addressed to a team, a code owner or
+the reviewer, and never "you and <team>".
+A finding with "decision_needed" is true but its fix is someone's call. When the author can answer it (is this
+intended?), write its line as that plain question, not as a defect to fix. When the call belongs to someone other than
+the author (the reviewer, an owning team, product), do not post it: put it in "for_reviewer" with the question and who
+decides, so the reviewer can decide or pass it on.
 
 Never mention CI or checks: passing CI is mandatory for every PR, so it is never a point in the review.
 ${REMOVALS}
@@ -594,8 +599,9 @@ GitHub rejects the whole review with a 422. Verify each anchor against \`gh pr d
 
 Write ${out} as JSON and nothing else:
 {"body":"markdown review body","comments":[{"path":"...","line":123,"side":"RIGHT","body":"markdown","findings":[1]}],
- "dropped":[{"summary":"...","why":"...","findings":[2]}]}
-"findings" lists the ids of the findings each comment (or dropped item) covers.
+ "dropped":[{"summary":"...","why":"...","findings":[2]}],
+ "for_reviewer":[{"question":"...","who":"who decides","findings":[3]}]}
+"findings" lists the ids of the findings each comment (or dropped or for_reviewer item) covers. "for_reviewer" is never posted.
 
 DO NOT POST. Writing the file is the whole job.
 `;

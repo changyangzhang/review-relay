@@ -61,7 +61,10 @@ commits wrote is tagged `introduced_by: "#n"`. When the sources disagree on a fa
 migration is needed but a related PR carries a migration label, the judge records it under `open_questions` instead of
 picking a side. A claim that is true but whose fix is a product or design choice (for example, it copies what the code
 already does elsewhere) is not refuted: the verifier keeps it with `decision_needed` (the question and who answers it),
-the log shows `decision needed: …`, and the judge and the draft treat it as a question, not a defect.
+the log shows `decision needed: …`, and the judge and the draft treat it as a question, not a defect. The review is
+posted for the author, so the draft asks the author plain questions only. A call that belongs to someone else (you,
+an owning team, product) is not posted: it is listed under "For you (not posted)" in the viewer's draft and after the
+draft in the terminal, for you to decide or pass on.
 Posts are dated and the reviewer's own are marked, so a thread you opened this morning, or any post newer than the head
 commit, is never held against the author; a process outcome follows what the author can fix, with another team's
 existing gap listed as `Depends on <team>: …`; and a request to remove code names the exact entries and what stays.

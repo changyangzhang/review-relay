@@ -91,3 +91,12 @@ test("draftChecked: an architecture that does not simply follow, or has a blocke
   assert.doesNotMatch(draftChecked({ archOut: { fit: "follows", concerns: [{ severity: "major" }] } }), /architecture/);
   assert.match(draftChecked({ archOut: { fit: "follows", concerns: [{ severity: "minor" }] } }), /architecture: follows/);
 });
+
+test("the draft asks the author plain questions; a call for anyone else goes to the reviewer, never into the posted text", async () => {
+  const st = await import("../src/stages.mjs");
+  const p = st.draftPrompt("u", "h", [], "o", []);
+  assert.match(p, /posted by the reviewer for the author to read/);
+  assert.match(p, /never addressed to a team, a code owner or\s+the reviewer/);
+  assert.match(p, /"for_reviewer":\[\{"question"/);
+  assert.doesNotMatch(p, /addressed to\s+who decides/);
+});

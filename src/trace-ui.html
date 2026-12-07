@@ -988,6 +988,10 @@ a{color:var(--accent)}
     if (!dr) return h('div',{class:'empty',text:'No draft: nothing survived verification.'});
     var id = d.summary.id, can = actionable(d) && !d.posted, ed = editState(d), p = h('div');
     if (d.posted) p.appendChild(h('div',{class:'panel'}, h('b',{text:'Posted to GitHub  '}), h('a',{href:d.posted.url,target:'_blank',rel:'noopener',text:d.posted.url})));
+    // Calls that belong to the reviewer or another team: shown here, never part of what is posted.
+    if ((dr.for_reviewer||[]).length) p.appendChild(h('div',{class:'panel'}, h('b',{text:'For you (not posted)'}),
+      h('div',{class:'note',style:'margin:4px 0 6px',text:'Decisions that are not the author\'s to make: decide, or pass them on.'}),
+      h('ul',{style:'margin:0;padding-left:18px'}, dr.for_reviewer.map(function(q){ return h('li',{}, h('span',{text:q.question}), q.who ? h('span',{class:'note',style:'margin-left:6px',text:'decides: '+q.who}) : null); }))));
     var ta = h('textarea',{class:'ta',rows:Math.min(18, Math.max(6, ed.body.split('\n').length+1)),disabled:can?null:'disabled',
       oninput:function(e){ ed.body = e.target.value; ed.dirty = true; var b = $('#savebtn'); if (b) b.disabled = false; }});
     ta.value = ed.body;
