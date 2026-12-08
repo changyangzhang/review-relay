@@ -4,10 +4,11 @@
 // to confirm: instead every concern must cite a file that exists at the head, and the rest are dropped here.
 import { readFile } from "node:fs/promises";
 import { globToRegex } from "./db.mjs";
+import { isTestFile } from "./effort.mjs";
 
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 const SEVERITIES = ["blocker", "major", "minor"];
-const KINDS = ["placement", "contract", "decision", "reversibility", "consumers", "ownership", "split"];
+const KINDS = ["placement", "contract", "decision", "reversibility", "consumers", "ownership", "split", "resource"];
 const FITS = ["follows", "conflicts", "needs-decision"];
 
 export const DEFAULT_CONFIG = { mode: "auto", minEffort: "high", maxFiles: 15, signals: [] };
@@ -44,7 +45,11 @@ export function architectureNeeded(files, effort, cfg = DEFAULT_CONFIG, { dirExi
     const hit = files.find((f) => rx.some((r) => r.test(f.path)));
     if (hit) return { run: true, reason: `${what} ${hit.path}` };
   }
-  const dirs = [...new Set(files.filter((f) => f.status === "added").map((f) => packageDir(f.path)).filter(Boolean))].slice(0, 20);
+  // Both the top of the tree it would start and its own folder, so a new package deep in an existing tree counts too.
+  // A new folder of only tests or fixtures is not a design change.
+  const added = files.filter((f) => f.status === "added" && !isTestFile(f.path));
+  const ownDir = (path) => path.split("/").slice(0, -1).join("/");
+  const dirs = [...new Set(added.flatMap((f) => [packageDir(f.path), ownDir(f.path)]).filter(Boolean))].slice(0, 40);
   const fresh = dirs.find((d) => !dirExists(d));
   if (fresh) return { run: true, reason: `new directory ${fresh}` };
   if (files.length > (cfg.maxFiles ?? 15)) return { run: true, reason: `${files.length} files changed` };

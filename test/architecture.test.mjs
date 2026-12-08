@@ -187,3 +187,20 @@ test("planArchitecturePrompt: reviews the plan file against the base, never a PR
   assert.match(p, /Write \/out\/plan-review\.json as JSON/);
   assert.match(p, /"kind":"[^"]*split/);
 });
+test("architectureNeeded: a new package deep in an existing tree is new too; a new folder of only tests is not", () => {
+  const at = "app/shop/basket/discounts";
+  const pkg = ["rules.py", "README.md", "rules_test.py"].map((n) => file(`${at}/${n}`, "added"));
+  const r = architectureNeeded(pkg, "medium", DEFAULT_CONFIG, { dirExists: (d) => d !== at });
+  assert.equal(r.run, true); assert.match(r.reason, /new directory app\/shop\/basket\/discounts/);
+  const tests = [file("core/a/testdata/case1/input.json", "added"), file("core/a/b_test.go", "added")];
+  assert.equal(architectureNeeded(tests, "medium", DEFAULT_CONFIG, { dirExists: (d) => !d.includes("testdata") }).run, false);
+});
+test("the architecture pass asks about a second instance of a shared resource, and a decision covers only what it names", async () => {
+  const st = await import("../src/stages.mjs");
+  const p = st.architecturePrompt("u", "h", "o", []);
+  assert.match(p, /Shared resources/);
+  assert.match(p, /connection, listener, pool, worker or cache/);
+  assert.match(p, /"kind":"[^"]*\|resource/);
+  assert.match(p, /covers what it names, not what\s+comes with it/);
+  assert.equal(keepGrounded({ fit: "conflicts", concerns: [concern({ kind: "resource", refs: ["a.md"] })] }, () => true).concerns[0].kind, "resource");
+});

@@ -100,3 +100,10 @@ test("the draft asks the author plain questions; a call for anyone else goes to 
   assert.match(p, /"for_reviewer":\[\{"question"/);
   assert.doesNotMatch(p, /addressed to\s+who decides/);
 });
+
+test("a verifier does not let a stated decision swallow a cost the description does not name", async () => {
+  const st = await import("../src/stages.mjs");
+  const p = st.verifyPrompt("u", "h", { file: "a.go", line: 1, summary: "s" }, "o", "[description] x");
+  assert.match(p, /A stated decision covers\s+what it names, not what comes with it/);
+  assert.match(p, /that cost is\s+the material addition below, not a DUPLICATE/);
+});

@@ -289,8 +289,11 @@ migrations), plus any other doc that names a changed path, such as a compliance 
 description's process claims (which reviews or sign-offs the change needs, which rule applies, why a path is safe) are
 checked against those rules, not taken as settled: a rule that asks for more is a concern. A decision the description settles
 (a follow-up named, a limitation accepted) is not a concern, but a reason it gives about the code is tested here, since this
-pass has no verifier; one that does not hold is a concern. It writes `fit` (`follows`, `conflicts`, `needs-decision`) and solution-level `concerns`, each with a severity
-(`blocker`, `major`, `minor`), a kind (placement, contract, decision, reversibility, consumers, ownership), the argument, the
+pass has no verifier; one that does not hold is a concern. A decision covers what it names, not what comes with it: keeping a
+copy of some code settles the copy, not a second connection or worker the copy starts (the verifiers apply the same rule). It
+also asks whether the change starts its own long-lived connection, listener, pool, worker or cache where the process already
+runs one that could serve it. It writes `fit` (`follows`, `conflicts`, `needs-decision`) and solution-level `concerns`, each with a severity
+(`blocker`, `major`, `minor`), a kind (placement, contract, decision, reversibility, consumers, ownership, resource), the argument, the
 alternative, the owning team and the `refs` it read.
 
 It runs only when it is likely to matter (`architectureNeeded`): `mode: always`, or effort at or above `minEffort` (`high`), or a

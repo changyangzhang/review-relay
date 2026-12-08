@@ -225,9 +225,14 @@ Then answer, for the change as a whole:
      A path owned by another team counts: say which CODEOWNERS entry.
   3. Reversibility: is a hard-to-reverse decision (new storage, service, dependency, public contract or
      pattern) being made inside this PR without a recorded decision?
+  4. Shared resources: does it start a long-lived connection, listener, pool, worker or cache of its own where
+     the process already runs one that could serve it (several channels on one listener, one pool for several
+     stores)? Search the head for what already starts one. A second one per process costs connections and
+     setup for every instance, and is a concern unless something says why the existing one cannot be used.
 
 Report a concern only when you can argue it from a file you read. Every concern must list in "refs" the
-repository paths you read that support it (the ADR, AGENTS.md, CODEOWNERS or contract file), plus the
+repository paths you read that support it (the ADR, AGENTS.md, CODEOWNERS or contract file, or the existing code
+that already provides a shared resource), plus the
 path it is about if that helps. A concern without refs, or with refs that do not exist at the head, is
 dropped before anyone sees it. Name a decision record by its path; never quote its text.
 Severity: blocker = conflicts with an accepted ADR or a written rule; major = needs a decision from the
@@ -240,7 +245,9 @@ alternative and say it is a separate follow-up.
 
 ${earlierBlock(earlier)}
 A decision the PR description or an existing thread already settles (an owner agreed, a follow-up is
-named, a limitation is accepted) is not a concern: the author made that call. But when the description gives a reason
+named, a limitation is accepted) is not a concern: the author made that call. A decision covers what it names, not what
+comes with it: "keep our own copy rather than change theirs" settles the copy, not a second connection or worker that the
+copy also starts; a cost the description does not name is still yours to raise. And when the description gives a reason
 about the code for it ("same as the existing case", "this path only reads", "covered by a check elsewhere"),
 check it against the code at the head: this pass has no verifier after it. A reason that does not hold is a concern, citing the
 line that shows it. The description's claims about process, such as which reviews or sign-offs
@@ -251,7 +258,7 @@ team's review, a control the change touches), that is a concern, with the rule i
 Write ${out} as JSON and nothing else:
 {"fit":"follows|conflicts|needs-decision",
  "concerns":[{"title":"one line","severity":"blocker|major|minor",
-   "kind":"placement|contract|decision|reversibility|consumers|ownership",
+   "kind":"placement|contract|decision|reversibility|consumers|ownership|resource",
    "why":"the argument about the solution as a whole","refs":["path/you/read.md"],
    "alternative":"what a better-placed solution would look like","owners":["CODEOWNERS team or user"]}],
  "summary":"1-3 sentences"}
@@ -448,7 +455,10 @@ DUPLICATE with prior_thread "description" and prior_outcome "accepted": the auth
 raised it themselves. still_present is normally true here — the behaviour is intended, not
 fixed — and that is fine. That holds only when the description's reason holds at the head: when
 it gives one (it copies an existing case, the code is too small to matter, a check elsewhere
-covers it), test it against the code. A reason that does not hold is the exception below. Asking for what the description deliberately defers, or for what a
+covers it), test it against the code. A reason that does not hold is the exception below. A stated decision covers
+what it names, not what comes with it: when the finding is about a cost the decision brings that the description does not
+name (keeping a copy of some code settles the copy, not the second connection or worker the copy starts), that cost is
+the material addition below, not a DUPLICATE. Asking for what the description deliberately defers, or for what a
 repository rule keeps out of this PR (e.g. application code in a schema-only PR), is never
 a finding worth posting.
 

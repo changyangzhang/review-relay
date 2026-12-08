@@ -200,8 +200,8 @@ needs no configuration: nothing in its prompt names a repository, so each reposi
 Built-in triggers, checked in this order below `minEffort`: a contract or schema file (`*.proto`, `*.graphql(s)`, `openapi*` /
 `swagger*`, `migrations/**`, `*.sql`, `schema/**`); a dependency manifest (`go.mod`, `package.json`, `pyproject.toml`,
 `requirements.txt`, `Cargo.toml`, `pom.xml`, `build.gradle(.kts)`, `Gemfile`, `composer.json`, `MODULE.bazel`, at any depth); a decision
-record or rules file (`docs/adr/**`, `**/decisions/**`, `ARCHITECTURE.md`, `AGENTS.md`, `CLAUDE.md`, `CODEOWNERS`); an added file in a
-directory (its first two path segments) that the base commit does not have; then more than `maxFiles` files. The log says which one
+record or rules file (`docs/adr/**`, `**/decisions/**`, `ARCHITECTURE.md`, `AGENTS.md`, `CLAUDE.md`, `CODEOWNERS`); an added file, other
+than a test or fixture, whose own folder or top two path segments the base commit does not have (a new package, at any depth); then more than `maxFiles` files. The log says which one
 fired (`architecture: contract or schema file core/x/migrations/0042.sql`) or why it was skipped (`architecture skipped: no architecture
 signal at effort medium`), and the viewer shows the box as run or skipped with the same reason.
 
