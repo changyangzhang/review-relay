@@ -2,6 +2,7 @@
   "slackUserId": "U0123456789",
   "mentionGroups": [{ "id": "S0123456789", "name": "my-team-reviewers" }],
   "channels": [{ "id": "C0123456789", "name": "team-prs" }],
+  "ignoreSenders": ["Some Review Bot"],
   "pollHours": 12,
   "maxPollHours": 48,
   "retainDays": 14,

@@ -99,6 +99,7 @@ The inbox lists the PRs people asked you to review on Slack. It is off until you
   "slackUserId": "U0123456789",
   "mentionGroups": [{ "id": "S0123456789", "name": "my-team-reviewers" }],
   "channels": [{ "id": "C0123456789", "name": "team-prs" }],
+  "ignoreSenders": ["Some Review Bot"],
   "pollHours": 12,
   "maxPollHours": 48,
   "retainDays": 14,
@@ -111,6 +112,7 @@ The inbox lists the PRs people asked you to review on Slack. It is off until you
 |---|---|
 | `slackUserId` | Your Slack member id (profile menu -> Copy member ID). Required; without it the inbox is off. |
 | `mentionGroups` | User groups that mean "you" when a review request mentions them in a channel. |
+| `ignoreSenders` | Senders whose messages are never an ask, such as a bot that DMs you every review request. Matched by display name, ignoring case; their messages already in the inbox drop out too. |
 | `channels` | Channels where review requests are posted. DMs and group DMs are always searched. |
 | `pollHours` | How far back one poll reads at least. A poll reads back to the previous one when that was longer ago (up to `maxPollHours`), so no messages are skipped between polls; a longer window costs a little more. |
 | `maxPollHours` | Default 48. The furthest back one poll reads. After a longer break the hours before that are skipped, and the viewer says how many. |

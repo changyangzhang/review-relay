@@ -28,6 +28,7 @@ const DEFAULTS = {
   slackUserId: "",
   mentionGroups: [],      // Slack user groups that mean "you": [{ "id": "S0123", "name": "my-team" }]
   channels: [],           // channels where review requests are posted: [{ "id": "C0123", "name": "team-prs" }]
+  ignoreSenders: [],      // senders whose messages are never an ask, such as a bot that DMs every review request: ["Some Bot"]
   pollHours: 12,          // how far back one poll reads at least; it reaches back to the previous poll when that was longer ago
   maxPollHours: 48,       // but never further than this: after a longer break the hours before it are not read
   retainDays: 14,         // how long a found ask stays in the inbox
@@ -40,6 +41,12 @@ const DEFAULTS = {
   // review and Approve in the viewer. `false` turns reactions off.
   reactions: { start: "eyes", approve: "white_check_mark", comment: "comment_add" },
 };
+
+// A message from a sender in ignoreSenders, matched by display name and ignoring case, is not an ask.
+export function ignoredSender(cfg, item) {
+  const names = new Set((cfg.ignoreSenders ?? []).map((n) => String(n).trim().toLowerCase()));
+  return names.has(String(item.from ?? "").trim().toLowerCase());
+}
 
 export async function loadConfig() {
   const file = process.env.REVIEW_RELAY_INBOX_CONFIG ?? join(HOME_DIR, "inbox-config.json");
@@ -78,7 +85,7 @@ const SCHEMA = {
 
 const COMMON = (cfg, after, until) => `You may only read Slack: never send, react or draft anything. I am Slack user ${cfg.slackUserId}. Only PR links of the form https://github.com/${slug()}/pull/<number> count; ignore other repositories and other links. The window is Unix time ${after} to ${until} (about ${Math.max(1, Math.round((until - after) / 3600))} hours). Ignore anything outside it.
 
-For every kept message that links at least one PR, return one item. Use the Message_ts, the Channel ID and the Permalink exactly as the Slack tool shows them, and write sender names as display names (for example "Alex Smith"), never as user IDs. Put the PR numbers from the links in prs. Shorten text to at most 240 characters. Skip messages without a PR link and any message written by me (${cfg.slackUserId}). Never answer from memory: you must call the Slack tool first, and an empty list is only correct if the tool really returned nothing.`;
+For every kept message that links at least one PR, return one item. Use the Message_ts, the Channel ID and the Permalink exactly as the Slack tool shows them, and write sender names as display names (for example "Alex Smith"), never as user IDs. Put the PR numbers from the links in prs. Shorten text to at most 240 characters. Skip messages without a PR link and any message written by me (${cfg.slackUserId})${cfg.ignoreSenders?.length ? `, and any message from ${cfg.ignoreSenders.map((n) => `"${n}"`).join(", ")}` : ""}. Never answer from memory: you must call the Slack tool first, and an empty list is only correct if the tool really returned nothing.`;
 
 const dmPrompt = (cfg, after, until) => `${COMMON(cfg, after, until)}
 
@@ -266,7 +273,7 @@ export function createInbox(runs, runInfo) {
       let added = 0;
       for (const i of found) { if (!merged.has(key(i))) added++; merged.set(key(i), i); }
       const cutoff = Date.now() / 1000 - cfg.retainDays * 86400;
-      const items = [...merged.values()].filter((i) => parseFloat(i.ts) >= cutoff);
+      const items = [...merged.values()].filter((i) => parseFloat(i.ts) >= cutoff && !ignoredSender(cfg, i));
       // Only when the previous poll was longer ago than maxPollHours are some hours in between never read.
       const gapHours = prev?.fetchedAt ? Math.max(0, Math.round((after - prev.fetchedAt / 1000) / 3600)) : 0;
       const windowHours = Math.round((Date.now() / 1000 - after) / 3600);
@@ -284,8 +291,8 @@ export function createInbox(runs, runInfo) {
       maxPollHours: data?.maxPollHours ?? null, found: data?.found ?? null, added: data?.added ?? null, gapHours: data?.gapHours ?? 0, windowHours: data?.windowHours ?? null };
     if (!data) return { status, rows: [] };
     const mine = await login();
-    const byPR = new Map();
-    for (const it of data.items) {
+    const byPR = new Map(), cfg = await loadConfig();
+    for (const it of data.items.filter((i) => !ignoredSender(cfg, i))) {
       for (const n of it.prs ?? []) {
         if (!byPR.has(n)) byPR.set(n, []);
         byPR.get(n).push(it);

@@ -98,3 +98,12 @@ test("answeredByTeam: only a pending request for one of your own teams keeps the
   assert.equal(answeredByTeam(pr("Org/Backend"), group, colleague, mine), false, "slugs compare without case");
   assert.equal(answeredByTeam(pr("org/review-bots"), group, colleague, null), false, "teams unknown: any team request counts");
 });
+
+test("ignoreSenders drops a sender's messages, by name and case-insensitively, in DMs and channels", async () => {
+  const { ignoredSender } = await import("../src/inbox.mjs");
+  const cfg = { ignoreSenders: ["Review Bot"] };
+  assert.equal(ignoredSender(cfg, { kind: "dm", conversation: "review bot", from: "review bot" }), true);
+  assert.equal(ignoredSender(cfg, { kind: "channel", conversation: "team-prs", from: "Review Bot" }), true);
+  assert.equal(ignoredSender(cfg, { kind: "dm", conversation: "Alex Smith", from: "Alex Smith" }), false);
+  assert.equal(ignoredSender({}, { kind: "dm", conversation: "review bot", from: "review bot" }), false);
+});
