@@ -4,25 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>review-relay</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%236b4df0%22/%3E%3Cg fill=%22none%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M17 19l13 13-13 13%22 stroke=%22%23ffffff%22/%3E%3Cpath d=%22M33 19l13 13-13 13%22 stroke=%22%23cfc4ff%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231f2de6%22/%3E%3Cg fill=%22none%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M17 19l13 13-13 13%22 stroke=%22%23ffffff%22/%3E%3Cpath d=%22M33 19l13 13-13 13%22 stroke=%22%239cc3ff%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem('rr-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{
-  --bg:#f7f6f4; --panel:#fff; --ink:#1b1b19; --muted:#6c6c66; --line:#e3e1dc; --accent:#6b4df0;
-  --ok:#11663a; --ok-bg:#e4f5ea; --bad:#8b1f1f; --bad-bg:#fbe9e9; --warn:#8a5a00; --warn-bg:#fcf1d6;
-  --info:#1d4f91; --info-bg:#e4eefb; --code:#f1efeb;
-  --c-review:#6b4df0; --c-lesson:#a78bfa; --c-db:#0891b2; --c-requirements:#db2777; --c-architecture:#65a30d; --c-verify:#0e9f8e; --c-draft:#d97706; --c-judge:#2563eb; --c-other:#888;
+  --bg:#eef0f3; --panel:#fff; --ink:#0b0c0e; --muted:#5d6470; --line:#dde1e7; --accent:#1f2de6; --accent-soft:#e9ebfd;
+  --action:#1f2de6; --action-ink:#fff;
+  --ok:#11734a; --ok-bg:#e3f5ea; --bad:#b42318; --bad-bg:#fdecea; --warn:#8a5600; --warn-bg:#fcf1d4;
+  --info:#1f56b8; --info-bg:#e7eefb; --code:#f4f5f8; --side:#f7f8fa;
+  --shadow:0 1px 2px rgba(16,20,30,.05),0 2px 6px rgba(16,20,30,.04); --ring:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent);
+  --c-review:#2563eb; --c-lesson:#78716c; --c-db:#0891b2; --c-requirements:#db2777; --c-architecture:#65a30d; --c-verify:#0e9f8e; --c-draft:#d97706; --c-judge:#475569; --c-other:#888;
 }
 :root{color-scheme:light;--on:#fff}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--on:#111118;
-  --bg:#141417; --panel:#1c1c21; --ink:#ececf0; --muted:#9a9aa4; --line:#2c2c34; --accent:#a590ff;
-  --ok:#7fdba6; --ok-bg:#12301f; --bad:#f2a0a0; --bad-bg:#341818; --warn:#f0c674; --warn-bg:#33290f;
-  --info:#8ab8f5; --info-bg:#14243b; --code:#24242b;
+:root{--radius:12px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--on:#0b0c0e;
+  --bg:#0b0c0e; --panel:#17181a; --ink:#eef0f3; --muted:#9a9ca3; --line:#27292e; --accent:#7aa2ff; --accent-soft:#18203a;
+  --action:#eef0f3; --action-ink:#0b0c0e;
+  --ok:#6fd39a; --ok-bg:#10261a; --bad:#f39a9a; --bad-bg:#33181a; --warn:#eec46a; --warn-bg:#2e2610;
+  --info:#8fb6fb; --info-bg:#13213a; --code:#1e2024; --side:#101113;
+  --c-judge:#a3b2c6; --c-lesson:#b8b2ac;
+  --shadow:0 1px 2px rgba(0,0,0,.35); --ring:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent);
 }}
-:root[data-theme=dark]{color-scheme:dark;--on:#111118;
-  --bg:#141417; --panel:#1c1c21; --ink:#ececf0; --muted:#9a9aa4; --line:#2c2c34; --accent:#a590ff;
-  --ok:#7fdba6; --ok-bg:#12301f; --bad:#f2a0a0; --bad-bg:#341818; --warn:#f0c674; --warn-bg:#33290f;
-  --info:#8ab8f5; --info-bg:#14243b; --code:#24242b;
+:root[data-theme=dark]{color-scheme:dark;--on:#0b0c0e;
+  --bg:#0b0c0e; --panel:#17181a; --ink:#eef0f3; --muted:#9a9ca3; --line:#27292e; --accent:#7aa2ff; --accent-soft:#18203a;
+  --action:#eef0f3; --action-ink:#0b0c0e;
+  --ok:#6fd39a; --ok-bg:#10261a; --bad:#f39a9a; --bad-bg:#33181a; --warn:#eec46a; --warn-bg:#2e2610;
+  --info:#8fb6fb; --info-bg:#13213a; --code:#1e2024; --side:#101113;
+  --c-judge:#a3b2c6; --c-lesson:#b8b2ac;
+  --shadow:0 1px 2px rgba(0,0,0,.35); --ring:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent);
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -46,9 +57,9 @@ code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size
 .chip.src{background:transparent;border:1px solid currentColor;padding:0 6px;font-weight:600}
 .chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.bad{background:var(--bad-bg);color:var(--bad)}
 .chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.cost{background:transparent;border:1px solid var(--line);font-variant-numeric:tabular-nums}.chip.helper{background:transparent;opacity:.7}.chip.info{background:var(--info-bg);color:var(--info)}
-.chip.hook{background:#efe7ff;color:#5b34d6}.chip.lesson{background:#e3dafc;color:#4b2db5}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chip.hook{background:#2a2145;color:#c9b8ff}:root:not([data-theme=light]) .chip.lesson{background:#352a5e;color:#d9ccff}}
-:root[data-theme=dark] .chip.hook{background:#2a2145;color:#c9b8ff}:root[data-theme=dark] .chip.lesson{background:#352a5e;color:#d9ccff}
+.chip.hook{background:#e9ebfd;color:#1f2de6}.chip.lesson{background:#efeeea;color:#57534e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chip.hook{background:#18203a;color:#a9c1ff}:root:not([data-theme=light]) .chip.lesson{background:#2a2c24;color:#d6d3d1}}
+:root[data-theme=dark] .chip.hook{background:#18203a;color:#a9c1ff}:root[data-theme=dark] .chip.lesson{background:#2a2c24;color:#d6d3d1}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.top .brand{margin:0}
 .theme{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
 .theme button{border:0;background:transparent;color:var(--muted);padding:3px 8px;font-size:13px;line-height:1;cursor:pointer}
@@ -190,12 +201,122 @@ a{color:var(--accent)}
 .src .q{color:var(--muted)}
 .spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:rot 1s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes rot{to{transform:rotate(360deg)}}
+
+/* ---------- look: calmer surfaces, one primary colour, clear states ---------- */
+body{-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 0}
+#side{background:var(--side)}
+#side h1{font-size:15px;font-weight:700;letter-spacing:-.01em}
+#q{background:var(--panel);border-radius:9px;padding:8px 11px}
+#q:focus,.ta:focus,.modal input[type=text]:focus,.modal select:focus,.ask-form textarea:focus{outline:0;border-color:var(--accent);box-shadow:var(--ring)}
+.row{transition:background .12s}
+.row:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.row.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.row .t{font-size:13.5px}
+.row .m{font-size:11.5px}
+/* buttons: the main action is the brand colour, the rest stay quiet */
+.btn{border-radius:9px;font-weight:500;transition:background .15s,border-color .15s,box-shadow .15s,filter .15s}
+.btn:hover:not(:disabled){border-color:color-mix(in srgb,var(--ink) 30%,var(--line));background:color-mix(in srgb,var(--ink) 3%,var(--panel))}
+.btn:focus-visible,.tab:focus-visible,.stab:focus-visible,.node:focus-visible{outline:0;box-shadow:var(--ring)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.go{background:var(--action);border-color:var(--action);color:var(--action-ink);box-shadow:0 1px 2px rgba(11,12,14,.25)}
+.btn.go:hover:not(:disabled){background:var(--action);border-color:var(--action);filter:brightness(1.15)}
+.btn.danger:hover:not(:disabled){background:var(--bad);border-color:var(--bad);filter:brightness(1.08)}
+.inbtn .n{background:var(--accent)}
+/* chips: tinted, with a hairline of their own colour */
+.chip{padding:1px 8px;font-size:11px;font-weight:600;letter-spacing:.01em;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 14%,transparent)}
+.chip.src{box-shadow:none}
+.chip.cost{box-shadow:none}
+/* surfaces */
+.panel,.finding,.stg,.card,.prc,.jira{border-color:var(--line);box-shadow:var(--shadow)}
+.panel,.finding,.prc{border-radius:12px}
+.card{border-radius:12px;padding:11px 14px}
+.card .k{font-size:10.5px;letter-spacing:.07em;font-weight:600}
+.card .v{font-size:19px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+#main h2{font-size:20px;font-weight:700;letter-spacing:-.012em}
+.tabs{gap:2px}
+.tab{border-radius:8px 8px 0 0;font-weight:500;transition:color .12s,background .12s}
+.tab:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:650}
+.stab{transition:background .12s,color .12s}
+.stab:hover{color:var(--ink)}
+/* code, reasoning and editors */
+pre{background:var(--code);border:1px solid var(--line);border-radius:9px;font-size:12.5px;line-height:1.55}
+.ta{background:var(--code);border-radius:9px;font-size:12.5px}
+.ta:focus{background:var(--panel)}
+details>summary:hover{color:var(--ink)}
+/* the pipeline */
+.node{border-radius:10px;box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s,transform .15s}
+.node:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(16,20,30,.08)}
+.node.sel{box-shadow:var(--ring);border-color:var(--accent)}
+.detail{border-radius:14px;box-shadow:var(--shadow)}
+.track{background:var(--code)}
+.bar{border-radius:4px}
+.ev:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.cm{border-radius:10px;background:var(--panel)}
+.modal{border-radius:16px}
+a{text-decoration-thickness:1px;text-underline-offset:2px}
+/* Cool grey and cobalt (dark: its near-black inverse): type, sharp corners, the action colour where the accent stood in */
+body,.btn,.tab,.stab,input,select,textarea:not(.ta),.ask-fab,.ask-form button,.morebtn{font-family:"Familjen Grotesk",ui-sans-serif,-apple-system,"Segoe UI",sans-serif}
+code,pre,.mono,.ta,.pkgs,.ask-msg code,.ask-tool{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.panel,.finding,.prc,.card,.stg,.jira,.detail,.modal,.ask-panel{border-radius:var(--radius)}
+.cm,.node,.rows{border-radius:10px}
+pre,.ta,.btn,#q{border-radius:9px}
+.chip{border-radius:999px}
+.inbtn .n,.theme button[aria-pressed=true]{background:var(--action);color:var(--action-ink)}
+.ask-fab,.ask-form button{background:var(--action);color:var(--action-ink)}
+.stab.on{background:var(--action);border-color:var(--action);color:var(--action-ink)}
+.row.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.tab.on{color:var(--ink);border-bottom-color:var(--accent);border-bottom-width:3px}
+.cdlg .modal{border-top-color:var(--action)}
+#main h2,.card .v,.cdlg h3{letter-spacing:-.02em}
+/* finding cards: chips together, the file on the right */
+.finding .top{justify-content:flex-start;gap:6px}
+.finding .top .file{margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.finding .why>summary{font-size:13px}
+.finding .why .note:first-child{margin-top:6px}
+/* folded text */
+.clamped{display:-webkit-box;-webkit-line-clamp:var(--lines,2);-webkit-box-orient:vertical;overflow:hidden}
+pre.clamped{display:block;max-height:calc(var(--lines,5) * 1.55em + 22px);-webkit-line-clamp:unset}
+.morebtn{border:0;background:none;padding:0 2px;margin:0 0 6px;color:var(--accent);font:600 12px ui-sans-serif,-apple-system,sans-serif;cursor:pointer}
+.morebtn:hover{text-decoration:underline}
+pre.long+.morebtn{display:block;margin-top:-2px}
+pre.clamped{-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent);mask-image:linear-gradient(to bottom,#000 70%,transparent)}
+details.fold{border-top:1px solid var(--line);margin-top:14px;padding-top:2px}
+details.fold>summary{list-style:none;display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:10px;min-width:0}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details.fold[open]>summary::before{transform:rotate(90deg)}
+details.fold .sumline{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+details.fold[open] .sumline{white-space:normal}
+/* the page's own confirmation dialog */
+.cdlg{z-index:80;animation:cdlg-in .12s ease-out}
+.cdlg .modal{width:min(440px,100%);padding:22px 24px 18px;border-top:4px solid var(--accent)}
+.cdlg .modal.danger{border-top-color:var(--bad)}
+.cdlg h3{font-size:17px;margin:0 0 10px;letter-spacing:-.01em}
+.cdlg-body p{margin:0 0 8px;color:var(--muted);line-height:1.55}
+.cdlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@keyframes cdlg-in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.cdlg{animation:none}}
+/* header and tiles */
+.pkgs{font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);margin-bottom:4px;overflow-wrap:anywhere}
+#main h2 .num{color:var(--muted);font-weight:600;margin-right:8px}
+#main .btn{white-space:nowrap}
+.card.tone-ok .v{color:var(--ok)}.card.tone-warn .v{color:var(--warn)}.card.tone-bad .v{color:var(--bad)}.card.tone-info .v{color:var(--info)}
+.card.lead{border-left:4px solid var(--line)}
+.card.lead.tone-ok{border-left-color:var(--ok)}.card.lead.tone-warn{border-left-color:var(--warn)}.card.lead.tone-bad{border-left-color:var(--bad)}.card.lead.tone-info{border-left-color:var(--info)}
+/* run list: the title on two lines, the number quiet */
+.row .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
+.row .t .n{color:var(--muted);font-weight:600}
+.row .m{margin-top:4px}
+/* the pipeline fits a 1440 screen */
+.col{min-width:164px;max-width:192px}
+.arr{padding:0 3px}
 </style>
 </head>
 <body>
 <div id="app">
   <aside id="side">
-    <header><div class="top"><h1 class="brand"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%236b4df0%22/%3E%3Cg fill=%22none%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M17 19l13 13-13 13%22 stroke=%22%23ffffff%22/%3E%3Cpath d=%22M33 19l13 13-13 13%22 stroke=%22%23cfc4ff%22/%3E%3C/g%3E%3C/svg%3E" alt="" width="22" height="22">review-relay</h1><div class="theme" role="group" aria-label="Colour theme"><button data-theme-set="auto" title="Follow system" aria-pressed="false">◐</button><button data-theme-set="light" title="Light" aria-pressed="false">☀</button><button data-theme-set="dark" title="Dark" aria-pressed="false">☾</button></div></div><button class="btn go" id="newbtn">＋ New review</button><button class="btn inbtn" id="inbtn"><span>Review inbox (Slack)</span><span class="n" id="inn" hidden></span></button><input id="q" placeholder="Search PR number or title"><div class="note" id="count"></div></header>
+    <header><div class="top"><h1 class="brand"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231f2de6%22/%3E%3Cg fill=%22none%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M17 19l13 13-13 13%22 stroke=%22%23ffffff%22/%3E%3Cpath d=%22M33 19l13 13-13 13%22 stroke=%22%239cc3ff%22/%3E%3C/g%3E%3C/svg%3E" alt="" width="22" height="22">review-relay</h1><div class="theme" role="group" aria-label="Colour theme"><button data-theme-set="auto" title="Follow system" aria-pressed="false">◐</button><button data-theme-set="light" title="Light" aria-pressed="false">☀</button><button data-theme-set="dark" title="Dark" aria-pressed="false">☾</button></div></div><button class="btn go" id="newbtn">＋ New review</button><button class="btn inbtn" id="inbtn"><span>Review inbox (Slack)</span><span class="n" id="inn" hidden></span></button><input id="q" placeholder="Search PR number or title"><div class="note" id="count"></div></header>
     <div id="list"></div>
     <div id="about" class="about"></div>
   </aside>
@@ -218,6 +339,54 @@ a{color:var(--accent)}
         else n.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c); }
     })(Array.prototype.slice.call(arguments, 2));
     return n;
+  }
+  // The page's own confirmation, in place of the browser's confirm() and alert(). Resolves true on the action button,
+  // false on Cancel, Esc or a click outside. o: { title, body (a string or a list of paragraphs), ok, cancel, tone:
+  // 'danger' for a red action, alert: true for an OK-only notice }. Keyboard: the action has focus, Tab stays inside.
+  function askConfirm(o){
+    return new Promise(function(resolve){
+      var prev = document.activeElement, bg, okb, cancelb;
+      function done(v){ document.removeEventListener('keydown', key, true); bg.remove(); if (prev && prev.focus && prev.isConnected) prev.focus(); resolve(v); }
+      function key(e){
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); }
+        else if (e.key === 'Tab') { var f = [cancelb, okb].filter(Boolean), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus(); }
+      }
+      okb = h('button',{class:'btn '+(o.tone === 'danger' ? 'danger' : 'go'),text:o.ok || 'OK',onclick:function(){ done(true); }});
+      cancelb = o.alert ? null : h('button',{class:'btn',text:o.cancel || 'Cancel',onclick:function(){ done(false); }});
+      var body = o.body == null ? [] : [].concat(o.body).filter(Boolean);
+      bg = h('div',{class:'modalbg cdlg'}, h('div',{class:'modal'+(o.tone === 'danger' ? ' danger' : ''),role:o.alert ? 'alertdialog' : 'dialog','aria-modal':'true','aria-labelledby':'cdlg-title'},
+        h('h3',{id:'cdlg-title',text:o.title}),
+        body.length ? h('div',{class:'cdlg-body'}, body.map(function(t){ return h('p',{text:t}); })) : null,
+        h('div',{class:'cdlg-actions'}, cancelb, okb)));
+      bg.addEventListener('mousedown', function(e){ if (e.target === bg) done(false); });
+      document.addEventListener('keydown', key, true);
+      document.body.appendChild(bg); okb.focus();
+    });
+  }
+  function notify(title, body){ return askConfirm({ title: title, body: body, ok: 'OK', alert: true }); }
+  // Less to read: long notes and step descriptions show one or two lines, the judge's reasoning five, each with a
+  // "more" link. Run after every redraw; what someone opened stays open (keyed by its text) while a live run redraws.
+  var opened = {};
+  function foldLong(root){
+    [['.note, .stepdesc', 2, 140], ['pre.long', 5, 0], ['.foldtext', 2, 0]].forEach(function(rule){
+      root.querySelectorAll(rule[0]).forEach(function(el){
+        if (el.dataset.folded || el.closest('.modal, .ask-panel, .actions, label, .msg')) return;
+        var text = el.textContent || '';
+        if (text.length < rule[2]) return;
+        el.dataset.folded = '1';
+        var key = rule[0] + '|' + text.slice(0, 160);
+        el.style.setProperty('--lines', rule[1]);
+        if (opened[key]) return addLess(el, key);
+        el.classList.add('clamped');
+        if (el.scrollHeight <= el.clientHeight + 2) { el.classList.remove('clamped'); return; }
+        var more = h('button',{class:'morebtn',type:'button',text:'more',onclick:function(){ opened[key] = true; el.classList.remove('clamped'); more.remove(); addLess(el, key); }});
+        el.after(more);
+      });
+    });
+  }
+  function addLess(el, key){
+    var less = h('button',{class:'morebtn',type:'button',text:'less',onclick:function(){ delete opened[key]; el.classList.add('clamped'); less.remove(); delete el.dataset.folded; foldLong(el.parentNode); }});
+    el.after(less);
   }
   var state = { openGroups: {}, slug: '', runs: [], filter: '', id: null, detail: null, tab: (new URLSearchParams(location.search).get('tab') || 'overview'), es: null, poll: null, events: [], open: {}, node: null, nodeTab: null, stopping: {}, edit: {}, approveText: {}, msg: {}, busy: {}, view: 'run', inbox: null, inboxTimer: null, prHead: {}, lessonTimer: null };
 
@@ -266,7 +435,13 @@ a{color:var(--accent)}
     return keys.length ? h('div',{class:'note',text:'Every step runs on the main model except '+keys.map(function(k){ return k+' on '+st[k]; }).join(', ')+'.'}) : null;
   }
   function color(name){ var k = kind(name); if (procOf(k)) k = 'review'; return 'var(--c-' + (['review','db','requirements','architecture','lesson','verify','draft','judge'].indexOf(k) >= 0 ? k : 'other') + ')'; }
-  function recChip(r, effort){ if (!r) return null; var o = outcomeFor(r, effort); if (o) return h('span',{class:'chip '+o.tone,title:r,text:o.label}); var cls = /^approve$/.test(r) ? 'ok' : /wait|block|request/.test(r) ? 'bad' : 'warn'; return h('span',{class:'chip '+cls,text:r}); }
+  var REC_LABEL = {'approve':'Approve','approve-with-comments':'Approve with comments','wait':'Wait'};
+  function niceRecText(r){ return REC_LABEL[r] ? REC_LABEL[r].toLowerCase() : r; }
+  function niceRec(r, short){ return short && r === 'approve-with-comments' ? 'With comments' : (REC_LABEL[r] || r); }
+  function recTone(r, effort){ var o = outcomeFor(r, effort); if (o) return o.tone; return /^approve$/.test(r) ? 'ok' : /wait|block|request/.test(r) ? 'bad' : 'warn'; }
+  function recChip(r, effort, short){ if (!r) return null; var o = outcomeFor(r, effort); if (o) return h('span',{class:'chip '+o.tone,title:r,text:o.label}); return h('span',{class:'chip '+recTone(r, effort),title:r,text:niceRec(r, short)}); }
+  // "{pkg/a,pkg/b}: what it does" reads as what it does, with the packages on a quiet line of their own.
+  function splitTitle(t){ var m = /^\{([^}]*)\}:\s*(.*)$/.exec(t || ''); return m ? { pkgs: m[1].split(',').join(', '), title: m[2] } : { pkgs: '', title: t || '' }; }
   // Where a finding came from; old runs have no source, so it is read from the category.
   var SOURCE = { review:['review','review'], db:['db','db'], jira:['jira','requirements'], 'prior-run':['last run','review'] };
   function sourceOf(f){ return f.source || (f.category==='db' ? 'db' : f.category==='requirements' ? 'jira' : 'review'); }
@@ -299,7 +474,7 @@ a{color:var(--accent)}
       var v = r.verdicts || {}, kept = (v.CONFIRMED||0) + (v.PLAUSIBLE||0);
       return h('div',{class:'m'}, h('span',{class:'dot '+r.status,title:r.status}), h('span',{text:fmtWhen(r.when)}),
         (r.status==='running' && r.when) ? h('span',Object.assign({text:fmtDur((Date.now()-r.when)/1000)}, liveAttrs(r.when))) : h('span',{text:(r.wallExact?'':'≈')+fmtDur(r.wallSecs)}),
-        r.findings ? h('span',{text:kept+'/'+r.findings+' kept'}) : null, recChip(r.recommendation, r.meta && r.meta.effort), runChips(r));
+        r.findings ? h('span',{text:kept+'/'+r.findings+' kept'}) : null, recChip(r.recommendation, r.meta && r.meta.effort, true), runChips(r));
     }
     order.forEach(function(pr){
       var g = groups[pr], r = g[0], open = !!state.openGroups[pr];
@@ -307,7 +482,7 @@ a{color:var(--accent)}
         onclick:function(e){ e.preventDefault(); e.stopPropagation(); state.openGroups[pr] = !state.openGroups[pr]; renderList(); },
         text:(open?'▾ ':'▸ ')+'×'+g.length}) : null;
       list.appendChild(h('a',{class:'row'+(g.some(function(x){ return x.id===state.id; }) && !open ? ' sel' : (r.id===state.id?' sel':'')),href:'#'+r.id},
-        h('div',{class:'t',text:'#'+r.pr+' '+r.title.replace(/^\{[^}]*\}:\s*/,'')}), more ? h('div',{style:'margin:2px 0'}, more) : null, meta(r)));
+        h('div',{class:'t',title:r.title}, h('span',{class:'n',text:'#'+r.pr+' '}), r.title.replace(/^\{[^}]*\}:\s*/,'')), more ? h('div',{style:'margin:2px 0'}, more) : null, meta(r)));
       if (open) g.slice(1).forEach(function(x){
         list.appendChild(h('a',{class:'row sub'+(x.id===state.id?' sel':''),href:'#'+x.id}, h('div',{class:'t',text:'earlier run'}), meta(x)));
       });
@@ -412,14 +587,17 @@ a{color:var(--accent)}
   }
   function doStop(target){
     var d = state.detail, id = state.id;
-    var msg = target === 'run' ? 'Stop the whole review? Every running step will be stopped and no later step will start.'
-      : ('Stop "'+target+'"?' + (AFTER[kind(target)] ? ' This also stops what comes after it: '+AFTER[kind(target)]+'.' : ' Nothing else depends on it, so the rest of the review carries on.'));
-    if (!confirm(msg)) return;
+    var whole = target === 'run';
+    askConfirm({ title: whole ? 'Stop the whole review?' : 'Stop "'+target+'"?', tone: 'danger', ok: whole ? 'Stop review' : 'Stop step',
+      body: whole ? 'Every running step is stopped and no later step starts. You can resume it afterwards.'
+        : (AFTER[kind(target)] ? 'This also stops what comes after it: '+AFTER[kind(target)]+'.' : 'Nothing else depends on it, so the rest of the review carries on.') }).then(function(yes){
+    if (!yes) return;
     state.stopping[target] = true; draw();
     fetch('/api/stop',{method:'POST',headers:{'content-type':'application/json','x-review-relay':'1'},body:JSON.stringify({id:d.summary.pr,target:target})})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.error||r.status); }); })
-      .catch(function(e){ delete state.stopping[target]; alert('Could not stop: '+e.message); draw(); })
+      .catch(function(e){ delete state.stopping[target]; notify('Could not stop', e.message); draw(); })
       .then(function(){ setTimeout(function(){ if (state.id === id) refresh(id); }, 1500); });
+    });
   }
   // The step's own model first, marked when it is not the run's main model; any other model the SDK used is a helper.
   function modelChips(n, d){
@@ -688,7 +866,7 @@ a{color:var(--accent)}
         else if (!building) box.appendChild(h('div',{class:'empty',text:'No lesson page for this run, and this is an earlier run, so one cannot be built for it.'}));
         addIf(box, msgLine(d.summary.id));
       } else {
-        if (canBuild) box.appendChild(h('div',{class:'actions',style:'margin-top:0'}, h('button',{class:'btn',disabled:state.busy.lesson?'disabled':null,onclick:function(){ if (confirm('Rebuild the lesson page? The current page stays on disk; a new one is written next to it.')) startLesson(d); },text:'Rebuild lesson page'})));
+        if (canBuild) box.appendChild(h('div',{class:'actions',style:'margin-top:0'}, h('button',{class:'btn',disabled:state.busy.lesson?'disabled':null,onclick:function(){ askConfirm({ title: 'Rebuild the lesson page?', body: 'The current page stays on disk; a new one is written next to it.', ok: 'Rebuild' }).then(function(y){ if (y) startLesson(d); }); },text:'Rebuild lesson page'})));
         if (L.brief) box.appendChild(h('p',{text:L.brief}));
         var links = h('div',{class:'dchips'});
         links.appendChild(h('a',{class:'chip info',href:'/lesson/'+L.en,target:'_blank',text:'Open English page ↗'}));
@@ -792,11 +970,21 @@ a{color:var(--accent)}
         f.importance ? h('span',{class:'chip',text:'importance: '+f.importance}) : null,
         h('span',{class:'file mono',text:(f.actual_file||f.file||'')+':'+(f.actual_line||f.line||'')})),
       h('div',{style:'margin-top:6px;font-weight:600',text:f.summary||''}),
+      // A refuted or duplicate finding is not raised: its title says enough, the why is one click away.
+      (f.verdict==='REFUTED' || f.verdict==='DUPLICATE') ? findingWhy(f, open) : findingBody(f, open));
+  }
+  function findingBody(f, open){
+    return [
       f.correction ? h('div',{class:'note',text:'Correction: '+f.correction}) : null,
       f.verdict==='DUPLICATE' ? h('div',{class:'note',text:'Already raised in '+(f.prior_thread||'?')+' ('+(f.prior_outcome||'?')+') · '+((f.still_present===true||f.still_present==='true')?'STILL PRESENT':'addressed')}) : null,
       f.new_information ? h('div',{class:'note',text:'Adds: '+f.new_information}) : null,
       f.failure_scenario ? h('details',{open:open?'open':null}, h('summary',{text:'Failure scenario (from the finder)'}), h('pre',{text:f.failure_scenario})) : null,
-      f.reasoning ? h('details',{open:open?'open':null}, h('summary',{text:'Verifier reasoning'}), h('pre',{text:f.reasoning})) : null);
+      f.reasoning ? h('details',{open:open?'open':null}, h('summary',{text:'Verifier reasoning'}), h('pre',{text:f.reasoning})) : null];
+  }
+  function findingWhy(f, open){
+    var dup = f.verdict === 'DUPLICATE', present = f.still_present === true || f.still_present === 'true';
+    var label = dup ? 'Already raised in ' + (f.prior_thread || '?') + (present ? ' · still present' : ' · addressed') : 'Why it was refuted';
+    return h('details',{class:'why',open:open?'open':null}, h('summary',{text:label}), findingBody(f, true));
   }
   function findingsPanel(d){
     if (!d.findings.length) return h('div',{class:'empty',text:'No findings in this run.'});
@@ -824,14 +1012,15 @@ a{color:var(--accent)}
     var P = runProc(d), o = P ? outcomeFor(j.recommendation, P.name) : null;
     return h('div',{class:'panel'},
       h('div',{}, h('b',{text:P ? 'Outcome  ' : 'Judge  '}), recChip(j.recommendation, P && P.name), ' ', h('span',{class:'chip',text:'confidence: '+j.confidence})),
-      h('pre',{text:j.reasoning||''}),
+      h('pre',{class:'long',text:j.reasoning||''}),
       o && o.next ? h('div',{class:'note',text:'Next: '+o.next}) : null,
       (j.blockers&&j.blockers.length) ? h('div',{}, h('b',{text:'Blockers'}), h('pre',{text:j.blockers.join('\n')})) : null,
       j.ci ? h('div',{class:'note',text:'CI: '+j.ci}) : null,
-      j.prior_review_note ? h('div',{class:'note',text:'Prior reviews: '+j.prior_review_note}) : null,
+      j.prior_review_note ? h('div',{class:'note foldtext',text:'Prior reviews: '+j.prior_review_note}) : null,
       (j.architecture&&j.architecture.length) ? h('div',{style:'margin-top:6px'}, archChip(), ' ', h('b',{text:'Architecture concerns'}),
         h('pre',{text:j.architecture.map(function(x){ return '#'+x.concern+' '+x.decision+(x.why?': '+x.why:''); }).join('\n')})) : null,
-      riskBlock(j.risk));
+      j.risk && j.risk.level ? h('details',{class:'fold',open:state.open.risk?'open':null,ontoggle:function(e){ state.open.risk = e.target.open; }},
+        h('summary',{}, h('b',{text:'Release risk'}), riskChip(j.risk.level), h('span',{class:'sumline',text:j.risk.summary||''})), riskBlock(j.risk, true)) : null);
   }
   function riskChip(level){ return h('span',{class:'chip '+(level==='high'?'bad':level==='medium'?'warn':'ok'),text:'risk: '+level}); }
   // Ticket text found in what could be posted (the draft, the judge's reasoning, the approval text).
@@ -872,10 +1061,10 @@ a{color:var(--accent)}
     return b;
   }
   // Release risk: what could break production if this ships. Reported only; it never changes the judge's call.
-  function riskBlock(r){
+  function riskBlock(r, folded){
     if (!r || !r.level) return null;
-    var box = h('div',{class:'risk'}, h('div',{style:'margin-top:12px'}, h('b',{text:'Release risk  '}), riskChip(r.level)),
-      r.summary ? h('p',{text:r.summary}) : null);
+    var box = h('div',{class:'risk'}, folded ? null : h('div',{style:'margin-top:12px'}, h('b',{text:'Release risk  '}), riskChip(r.level)),
+      r.summary && !folded ? h('p',{text:r.summary}) : null);
     (r.scenarios||[]).forEach(function(s){
       box.appendChild(h('div',{class:'riskrow'}, h('b',{text:s.what||''}), s.where ? h('span',{class:'mono',text:'  '+s.where}) : null,
         h('div',{class:'note',text:[s.likelihood?('likelihood: '+s.likelihood):'', s.impact?('impact: '+s.impact):'', s.reversible===false?'not reversible':(s.reversible===true?'reversible':'')].filter(Boolean).join(' · ')})));
@@ -930,29 +1119,39 @@ a{color:var(--accent)}
       ed.dirty = false; return true;
     });
   }
-  function doPost(d, force){
+  function doPost(d, force, confirmed){
     var id = d.summary.id, ed = editState(d), n = ed.comments.filter(function(c){ return !c.removed; }).length;
-    if (!force && !confirm('Post this review to PR #'+d.summary.pr+' on GitHub now?\n\nThe review body and '+n+' inline comment'+(n===1?'':'s')+', as a COMMENT review. It does not approve the PR, and it cannot be undone from here.')) return;
+    if (!force && !confirmed) {
+      askConfirm({ title: 'Post this review to #'+d.summary.pr+'?', ok: 'Post review',
+        body: ['The review body and '+n+' inline comment'+(n===1?'':'s')+' go to GitHub as a COMMENT review.', 'It does not approve the PR, and it cannot be undone from here.'] })
+        .then(function(y){ if (y) doPost(d, false, true); });
+      return;
+    }
     state.busy.post = true; draw();
     var go = ed.dirty ? saveEdits(d) : Promise.resolve(true);
     go.then(function(ok){
       if (!ok) { state.busy.post = false; draw(); return; }
       return callApi('/api/post',{id:d.summary.pr, confirm:'post', force:!!force}).then(function(r){
         state.busy.post = false;
-        if (r.status === 409 && r.j.stale) { if (confirm(r.j.error+'\n\nPost anyway?')) return doPost(d, true); setMsg(id,'bad','Not posted: the PR has new commits.'); return; }
+        if (r.status === 409 && r.j.stale) { draw(); askConfirm({ title: 'The PR has new commits', body: r.j.error, ok: 'Post anyway' }).then(function(y){ if (y) doPost(d, true); else setMsg(id,'bad','Not posted: the PR has new commits.'); }); return; }
         if (!r.ok) { setMsg(id,'bad','Not posted: '+(r.j.error||r.status)); return; }
         state.msg[id] = {kind:'ok', text:'Posted: '+r.j.url}; reloadRun(id); setTimeout(loadInbox, 600); watchReaction(d.summary.pr, 'comment', id);
       });
     });
   }
-  function doApprove(d, override, force){
+  function doApprove(d, override, force, confirmed){
     var id = d.summary.id, rec = d.judge && d.judge.recommendation, text = state.approveText[id] != null ? state.approveText[id] : (d.approvalText || '');
-    if (!force && !override && !confirm('Approve PR #'+d.summary.pr+' on GitHub now?\n\nThe text in the box is posted with the approval. The judge said: '+(rec||'no call')+'.')) return;
+    if (!force && !override && !confirmed) {
+      askConfirm({ title: 'Approve #'+d.summary.pr+' on GitHub?', ok: 'Approve PR',
+        body: ['The text in the box is posted with the approval.', 'The judge said: '+(rec ? niceRecText(rec) : 'no call')+'.'] })
+        .then(function(y){ if (y) doApprove(d, override, force, true); });
+      return;
+    }
     state.busy.approve = true; draw();
     callApi('/api/approve',{id:d.summary.pr, confirm:'approve', body:text, override:!!override, force:!!force}).then(function(r){
       state.busy.approve = false;
-      if (r.status === 409 && r.j.needsOverride) { if (confirm(r.j.error+'\n\nThe judge advises, you decide. Approve against its advice?')) return doApprove(d, true, force); draw(); return; }
-      if (r.status === 409 && r.j.stale) { if (confirm(r.j.error+'\n\nApprove anyway?')) return doApprove(d, override, true); setMsg(id,'bad','Not approved: the PR has new commits.'); return; }
+      if (r.status === 409 && r.j.needsOverride) { draw(); askConfirm({ title: 'Approve against the judge?', tone: 'danger', ok: 'Approve anyway', body: [r.j.error, 'The judge advises, you decide.'] }).then(function(y){ if (y) doApprove(d, true, force, true); }); return; }
+      if (r.status === 409 && r.j.stale) { draw(); askConfirm({ title: 'The PR has new commits', body: r.j.error, ok: 'Approve anyway' }).then(function(y){ if (y) doApprove(d, override, true, true); else setMsg(id,'bad','Not approved: the PR has new commits.'); }); return; }
       if (!r.ok) { setMsg(id,'bad','Not approved: '+(r.j.error||r.status)); return; }
       state.msg[id] = {kind:'ok', text:'Approved on GitHub.'}; reloadRun(id); setTimeout(loadInbox, 600); watchReaction(d.summary.pr, 'approve', id);
     });
@@ -1090,8 +1289,10 @@ a{color:var(--accent)}
     state.frameSlot = null;
     var keepScroll = main.scrollTop; main.textContent = '';
     if (!d){ main.appendChild(h('div',{class:'empty',text:'Pick a run on the left.'})); return; }
-    var s = d.summary, v = s.verdicts || {};
-    main.appendChild(h('div',{style:'display:flex;gap:14px;align-items:flex-start;justify-content:space-between'}, h('h2',{}, h('a',{class:'prlink',href:'https://github.com/'+(state.slug||'')+'/pull/'+s.pr,target:'_blank',rel:'noopener',title:'Open on GitHub',text:'#'+s.pr+' '+s.title})),
+    var s = d.summary, v = s.verdicts || {}, tt = splitTitle(s.title);
+    main.appendChild(h('div',{style:'display:flex;gap:14px;align-items:flex-start;justify-content:space-between'}, h('div',{style:'min-width:0'},
+        tt.pkgs ? h('div',{class:'pkgs',text:tt.pkgs}) : null,
+        h('h2',{}, h('a',{class:'prlink',href:'https://github.com/'+(state.slug||'')+'/pull/'+s.pr,target:'_blank',rel:'noopener',title:'Open on GitHub'}, h('span',{class:'num',text:'#'+s.pr}), tt.title))),
       s.canStop ? h('button',{class:'stopall',disabled:state.stopping.run?'disabled':null,onclick:function(){ doStop('run'); },text:state.stopping.run?'Stopping…':'■ Stop run'})
         : (s.archived && s.meta) ? resumeButton(d)
         : (!s.archived && s.status !== 'running' && s.meta) ? h('div',{style:'display:flex;gap:8px'}, resumeButton(d),
@@ -1099,17 +1300,22 @@ a{color:var(--accent)}
     main.appendChild(h('div',{class:'sub'}, s.meta ? (s.meta.author+' · '+s.meta.head+' · effort '+s.meta.effort+' · '+s.meta.model+' · ') : '', fmtWhen(s.when),
       s.archived ? ' · an earlier run of this PR' : '', newCommitsChip(d), runChips(s), s.status==='running' ? h('span',{class:'live'},' ',h('span',{class:'dot running'}),' live') : null));
     addIf(main, runStrip(s));
-    main.appendChild(h('div',{class:'cards'},
-      card('Status', s.status), (s.status==='running' && runStartOf(d)) ? liveCard('Wall time', runStartOf(d)) : card('Wall time', (s.wallExact?'':'≈')+fmtDur(s.wallSecs)), card('Steps', s.stages.length || '–'),
-      card('Findings', s.findings+' → '+(((v.CONFIRMED||0)+(v.PLAUSIBLE||0)))+' kept'),
-      card(runProc(d) ? 'Outcome' : 'Judge', s.recommendation ? recLabel(s.recommendation, s.meta && s.meta.effort) : '–'), s.risk ? card('Release risk', s.risk) : null, card('Tool calls', countCalls())));
+    var eff = s.meta && s.meta.effort, judgeCard = card(runProc(d) ? 'Outcome' : 'Judge', s.recommendation ? (outcomeFor(s.recommendation, eff) ? recLabel(s.recommendation, eff) : niceRec(s.recommendation)) : '–');
+    if (s.recommendation) judgeCard.className += ' lead tone-' + recTone(s.recommendation, eff);
+    var riskCard = s.risk ? card('Release risk', s.risk) : null;
+    if (riskCard) riskCard.className += ' tone-' + (s.risk === 'high' ? 'bad' : s.risk === 'medium' ? 'warn' : 'ok');
+    main.appendChild(h('div',{class:'cards'}, judgeCard, riskCard,
+      card('Findings', s.findings+' → '+(((v.CONFIRMED||0)+(v.PLAUSIBLE||0)))+' kept'), card('Status', s.status),
+      (s.status==='running' && runStartOf(d)) ? liveCard('Wall time', runStartOf(d)) : card('Wall time', (s.wallExact?'':'≈')+fmtDur(s.wallSecs)),
+      s.cost ? card('Cost', fmtCost(s.cost)) : card('Steps', s.stages.length || '–'), card('Tool calls', countCalls())));
     var tabs = h('div',{class:'tabs'});
-    [['overview','Overview'],['findings','Findings ('+d.findings.length+')'],['trace','Trace'],['verdict','Verdict & draft'],['log','Log']].forEach(function(t){
+    [['overview','Overview'],['verdict','Verdict & draft'],['findings','Findings ('+d.findings.length+')'],['trace','Trace'],['log','Log']].forEach(function(t){
       tabs.appendChild(h('button',{class:'tab'+(state.tab===t[0]?' on':''),text:t[1],onclick:function(){ state.tab = t[0]; draw(); }}));
     });
     main.appendChild(tabs);
     main.appendChild(state.tab==='overview'?overviewPanel(d):state.tab==='findings'?findingsPanel(d):state.tab==='trace'?tracePanel(d):state.tab==='verdict'?verdictPanel(d):logPanel(d));
     placeFrame();
+    foldLong(main);
     main.scrollTop = keepScroll;
   }
   // A live run redraws every few seconds. Rebuilding the lesson iframe reloaded it each time, so one
@@ -1169,13 +1375,15 @@ a{color:var(--accent)}
       + 'Verdicts that held are kept.' + (stamp ? ' This earlier run becomes the PR\'s current run again; the current one is archived.' : '');
     var b = h('button',{class:'btn go',title:title,text:text});
     b.addEventListener('click', function(){
-      if (stamp && !confirm('Bring this earlier run back as the current run of #'+s.pr+' and finish it? The current run is archived, not deleted.')) return;
+      (stamp ? askConfirm({ title: 'Bring back this earlier run?', ok: 'Resume it', body: 'It becomes the current run of #'+s.pr+' and finishes. The current run is archived, not deleted.' }) : Promise.resolve(true)).then(function(yes){
+      if (!yes) return;
       b.disabled = true; b.textContent = 'Starting…';
       callApi('/api/resume', stamp ? {pr:String(s.pr), from:stamp} : {pr:String(s.pr)}).then(function(r){
         if (r.status === 409 && r.j.id) { location.hash = r.j.id; return; }
         if (!r.ok) { b.disabled = false; b.textContent = 'Resume failed: ' + (r.j.error || r.status); return; }
         watchStart(r.j.id);
       }).catch(function(e){ b.disabled = false; b.textContent = String(e); });
+      });
     });
     return b;
   }
@@ -1256,7 +1464,7 @@ a{color:var(--accent)}
     $('#inbtn').classList.add('on'); drawInbox(); loadInbox(); syncAsk(); document.title = 'Review inbox · review-relay';
   }
   function pollSlack(){
-    callApi('/api/inbox/poll',{}).then(function(r){ if (!r.ok) alert('Could not poll: '+(r.j.error||r.status)); loadInbox(); setTimeout(loadInbox, 600); });
+    callApi('/api/inbox/poll',{}).then(function(r){ if (!r.ok) notify('Could not poll Slack', String(r.j.error||r.status)); loadInbox(); setTimeout(loadInbox, 600); });
   }
   function dismissPR(n){ callApi('/api/inbox/dismiss',{pr:n}).then(function(){ loadInbox(); }); }
   function startLesson(d){
@@ -1286,7 +1494,7 @@ a{color:var(--accent)}
     btn.disabled = true; btn.textContent = 'Starting…';
     callApi('/api/start',{pr:String(row.pr),effort:effort,learn:false}).then(function(r){
       if (r.status === 409 && r.j.id) { location.hash = r.j.id; return; }
-      if (!r.ok) { alert('Could not start: '+(r.j.error||r.status)); btn.disabled = false; btn.textContent = 'Start review'; return; }
+      if (!r.ok) { notify('Could not start the review', String(r.j.error||r.status)); btn.disabled = false; btn.textContent = 'Start review'; return; }
       watchStart(r.j.id); watchReaction(row.pr, 'start', r.j.id);
     });
   }
@@ -1332,6 +1540,7 @@ a{color:var(--accent)}
         h('button',{class:'btn',onclick:function(){ dismissPR(r.pr); },text:'Dismiss',title:'Hide until someone pings you about it again'})));
       main.appendChild(card);
     });
+    foldLong(main);
   }
 
   // ---------- new review ----------
