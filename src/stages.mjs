@@ -756,6 +756,9 @@ ${RISK}
 ${dbNotes ? `The database pass (a separate stage that read the SQL and schema changes) reported these notes. Use
 them in the risk assessment (lock exposure, rollout order, reversibility, scale assumptions) and check
 them against the code:\n${JSON.stringify(dbNotes, null, 2)}\n\n` : ""}Write ${out} as JSON and nothing else:
+"approve" means the PR can merge and the review posts nothing for the author to act on; "approve-with-comments" means
+it can merge and the review raises points (blocking or worth-raising findings) the author should read; "wait" means
+it should not merge yet. Nits and items the author already accepted are not comments: alone they make it "approve".
 {"recommendation":"approve|approve-with-comments|wait","confidence":"high|medium|low",
  "reasoning":"2-5 sentences, the honest argument","blockers":["..."],"open_questions":["..."],
  "outstanding":[{"thread":"id","summary":"...","importance":"...","decision":"blocker|follow-up|accepted","why":"..."}],

@@ -1024,6 +1024,7 @@ a{color:var(--accent)}
     if (P && !P.approve) return h('div',{class:'note',text:'The '+P.name+' process never approves: post the review comment, which states the outcome.'});
     var can = actionable(d) && !d.approved, p = h('div',{class:'panel'});
     p.appendChild(h('div',{}, h('b',{text:'Approve the PR  '}), recChip(j.recommendation)));
+    if (j.adjusted) p.appendChild(h('div',{class:'note',text:'The judge said '+j.adjusted+'.'}));
     if (d.approved) { p.appendChild(h('div',{class:'msg ok',text:'Approved from this run on '+new Date(d.approved.t).toLocaleString()+'.'})); return p; }
     var ta = h('textarea',{class:'ta',rows:5,disabled:can?null:'disabled',oninput:function(e){ state.approveText[id] = e.target.value; }});
     ta.value = state.approveText[id] != null ? state.approveText[id] : (d.approvalText || '');

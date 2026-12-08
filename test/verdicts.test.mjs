@@ -107,3 +107,26 @@ test("a verifier does not let a stated decision swallow a cost the description d
   assert.match(p, /A stated decision covers\s+what it names, not what comes with it/);
   assert.match(p, /that cost is\s+the material addition below, not a DUPLICATE/);
 });
+
+test("settleRecommendation: 'with comments' only when the review posts something for the author, and the other way round", async () => {
+  const { settleRecommendation } = await import("../src/verdicts.mjs");
+  const empty = { body: "Adds a counter.\n\n**Looks good**\n- tests", comments: [] };
+  const withFinding = { body: "Adds a counter.\n\n**Findings**\n- **worth-raising** `a.go:3` x", comments: [] };
+  const a = settleRecommendation({ recommendation: "approve-with-comments", reasoning: "r" }, { draft: empty, kept: [] });
+  assert.equal(a.recommendation, "approve"); assert.match(a.adjusted, /posts nothing/);
+  const b = settleRecommendation({ recommendation: "approve", reasoning: "r" }, { draft: withFinding, kept: [] });
+  assert.equal(b.recommendation, "approve-with-comments");
+  const c = settleRecommendation({ recommendation: "approve-with-comments" }, { draft: { body: "x", comments: [{ path: "a", line: 1, body: "c" }] }, kept: [] });
+  assert.equal(c.recommendation, "approve-with-comments"); assert.equal(c.adjusted, undefined);
+  // no draft: the kept findings decide; nits alone are no comments
+  assert.equal(settleRecommendation({ recommendation: "approve-with-comments" }, { draft: null, kept: [{ importance: "nit" }] }).recommendation, "approve");
+  assert.equal(settleRecommendation({ recommendation: "approve-with-comments" }, { draft: null, kept: [{ importance: "worth-raising" }] }).recommendation, "approve-with-comments");
+  assert.equal(settleRecommendation({ recommendation: "wait" }, { draft: empty, kept: [] }).recommendation, "wait");
+});
+
+test("the judge is told what each recommendation means: nits and accepted items alone are plain approve", async () => {
+  const st = await import("../src/stages.mjs");
+  const p = st.judgePrompt("u", [], [], "o");
+  assert.match(p, /"approve" means the PR can merge and the review posts nothing/);
+  assert.match(p, /Nits and items the author already accepted are not comments/);
+});

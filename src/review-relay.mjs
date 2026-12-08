@@ -37,7 +37,7 @@ import { loadEffortConfig, pickEffort } from "./effort.mjs";
 import { withSource, tagDraftSources, postable } from "./sources.mjs";
 import { REPO, RUNS, HOME_DIR, ARCHITECTURE_MODE, slug, prUrl, openPath } from "./config.mjs";
 import { stageOptions } from "./sdk-options.mjs";
-import { draftChecked, needsDraft, splitVerdicts, stillPresent } from "./verdicts.mjs";
+import { draftChecked, needsDraft, splitVerdicts, stillPresent, settleRecommendation } from "./verdicts.mjs";
 import { carriedFindings, earlierConcerns, applyFixCheck, reusable } from "./carry.mjs";
 import { splitForVerify, mergeGrouped, needsOwnCheck, deltaPlan, requirementsCarried } from "./scope.mjs";
 import { liveRun, livePidSync } from "./runpid.mjs";
@@ -743,6 +743,12 @@ async function decide({ num, url, head, work, effort, discussion, jira, dbOut, r
       throw new StoppedError("draft or judge was stopped; what finished is saved in the run folder");
     }
     [draft, judgement] = settled.map((r) => r.value);
+    const settledRec = settleRecommendation(judgement, { draft, kept });
+    if (settledRec.adjusted) {
+      judgement = settledRec;
+      await writeFile(f("judge.json"), JSON.stringify(judgement, null, 2));
+      progress(`  judge: ${judgement.adjusted}`);
+    }
   }
   const canApprove = !proc || proc.approve;
   const approval = draft && canApprove

@@ -85,7 +85,10 @@ reaches GitHub are all ordinary code.
   alternative that removes code callers depend on keeps the removal as a separate follow-up.
 - **The judge decides on the merge, not on the wording.** It does not see the draft. It reads
   the review history from a snapshot taken when the run started (`pr-state.json`) and gives `approve`,
-  `approve-with-comments` or `wait` with reasons.
+  `approve-with-comments` or `wait` with reasons. Since it never sees the draft, code then matches the two approves to
+  what the draft posts: `approve-with-comments` only when the draft has findings or inline comments for the author,
+  `approve` when it posts nothing. A changed pick is logged (`judge: approve-with-comments → approve: …`), kept in
+  `judge.json` as `adjusted`, and shown under the approve box.
 - **The judge also reports the release risk.** What could break production if this ships: failure scenarios with
   `file:line`, blast radius, reversibility, rollout order and how a failure would be detected, with a low / medium / high
   level. It is reported only: a high risk never changes the merge call, and the text is never posted.
