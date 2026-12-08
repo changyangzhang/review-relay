@@ -274,6 +274,23 @@ pre,.ta,.btn,#q{border-radius:9px}
 .finding .top .file{margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .finding .why>summary{font-size:13px}
 .finding .why .note:first-child{margin-top:6px}
+/* fixes from the dashboard pass */
+.cards.c5{grid-template-columns:2fr repeat(4,1fr)}
+@media(max-width:1100px){.cards.c5{grid-template-columns:repeat(2,1fr)}}
+.card .base{font-size:11.5px;color:var(--muted);margin-top:2px}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:6px;border-radius:50%;border:1px solid var(--line);color:var(--muted);font:600 10px/1 ui-sans-serif,-apple-system,sans-serif;cursor:help;vertical-align:1px}
+.tip:hover,.tip:focus{color:var(--ink);border-color:var(--muted);outline:0}
+.phead{display:flex;align-items:center;margin-bottom:6px}
+.foryou{border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:var(--warn-bg)}
+.fyhead{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.fylist{margin:0;padding-left:18px}.fylist li{margin:6px 0}
+.reason{line-height:1.6;margin:6px 0 4px;white-space:pre-wrap}
+.archlist{margin:6px 0 0;padding-left:18px}.archlist li{margin:4px 0}
+.cmta{transition:none}
+.cmta:not(.open){resize:none;cursor:pointer;color:var(--muted)}
+.row .m{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+.row .m>*{flex-shrink:0}
+.flowbox{padding-right:10px}
 /* folded text */
 .clamped{display:-webkit-box;-webkit-line-clamp:var(--lines,2);-webkit-box-orient:vertical;overflow:hidden}
 pre.clamped{display:block;max-height:calc(var(--lines,5) * 1.55em + 22px);-webkit-line-clamp:unset}
@@ -309,7 +326,7 @@ details.fold[open] .sumline{white-space:normal}
 .row .t .n{color:var(--muted);font-weight:600}
 .row .m{margin-top:4px}
 /* the pipeline fits a 1440 screen */
-.col{min-width:164px;max-width:192px}
+.col{min-width:150px;max-width:184px}
 .arr{padding:0 3px}
 </style>
 </head>
@@ -368,7 +385,7 @@ details.fold[open] .sumline{white-space:normal}
   // "more" link. Run after every redraw; what someone opened stays open (keyed by its text) while a live run redraws.
   var opened = {};
   function foldLong(root){
-    [['.note, .stepdesc', 2, 140], ['pre.long', 5, 0], ['.foldtext', 2, 0]].forEach(function(rule){
+    [['.note, .stepdesc', 2, 140], ['.long', 5, 0], ['.foldtext', 2, 0]].forEach(function(rule){
       root.querySelectorAll(rule[0]).forEach(function(el){
         if (el.dataset.folded || el.closest('.modal, .ask-panel, .actions, label, .msg')) return;
         var text = el.textContent || '';
@@ -438,7 +455,10 @@ details.fold[open] .sumline{white-space:normal}
   var REC_LABEL = {'approve':'Approve','approve-with-comments':'Approve with comments','wait':'Wait'};
   function niceRecText(r){ return REC_LABEL[r] ? REC_LABEL[r].toLowerCase() : r; }
   function niceRec(r, short){ return short && r === 'approve-with-comments' ? 'With comments' : (REC_LABEL[r] || r); }
-  function recTone(r, effort){ var o = outcomeFor(r, effort); if (o) return o.tone; return /^approve$/.test(r) ? 'ok' : /wait|block|request/.test(r) ? 'bad' : 'warn'; }
+  // Colour by meaning: approve is green, approve with comments a calm blue (nothing is wrong), warm only for wait.
+  function recTone(r, effort){ var o = outcomeFor(r, effort); if (o) return o.tone; return /^approve$/.test(r) ? 'ok' : /^approve-with-comments$/.test(r) ? 'info' : /wait|block|request/.test(r) ? 'bad' : 'warn'; }
+  // A small (i): the sentence lives in its tooltip, not on the screen.
+  function tip(text){ return h('span',{class:'tip',tabindex:'0',role:'img','aria-label':text,title:text,text:'i'}); }
   function recChip(r, effort, short){ if (!r) return null; var o = outcomeFor(r, effort); if (o) return h('span',{class:'chip '+o.tone,title:r,text:o.label}); return h('span',{class:'chip '+recTone(r, effort),title:r,text:niceRec(r, short)}); }
   // "{pkg/a,pkg/b}: what it does" reads as what it does, with the packages on a quiet line of their own.
   function splitTitle(t){ var m = /^\{([^}]*)\}:\s*(.*)$/.exec(t || ''); return m ? { pkgs: m[1].split(',').join(', '), title: m[2] } : { pkgs: '', title: t || '' }; }
@@ -473,7 +493,7 @@ details.fold[open] .sumline{white-space:normal}
     function meta(r){
       var v = r.verdicts || {}, kept = (v.CONFIRMED||0) + (v.PLAUSIBLE||0);
       return h('div',{class:'m'}, h('span',{class:'dot '+r.status,title:r.status}), h('span',{text:fmtWhen(r.when)}),
-        (r.status==='running' && r.when) ? h('span',Object.assign({text:fmtDur((Date.now()-r.when)/1000)}, liveAttrs(r.when))) : h('span',{text:(r.wallExact?'':'≈')+fmtDur(r.wallSecs)}),
+        (r.status==='running' && r.when) ? h('span',Object.assign({text:fmtDur((Date.now()-r.when)/1000)}, liveAttrs(r.when))) : null,
         r.findings ? h('span',{text:kept+'/'+r.findings+' kept'}) : null, recChip(r.recommendation, r.meta && r.meta.effort, true), runChips(r));
     }
     order.forEach(function(pr){
@@ -700,8 +720,7 @@ details.fold[open] .sumline{white-space:normal}
     side(arch); side(lesson);
     var box = h('div',{class:'flowbox'}, colOf(cols[0]), h('div',{class:'arr',text:'→'}), grid);
     if (arch && !(d.architecture && d.architecture.skipped)) linkToDecision(box, arch);
-    var wrap = h('div',{class:'panel'}, h('b',{text:'Pipeline'}), box,
-      h('div',{class:'note',text:'Steps stacked in one column run side by side. Click any step to see what it did.'}));
+    var wrap = h('div',{class:'panel'}, h('div',{class:'phead'}, h('b',{text:'Pipeline'}), tip('Steps stacked in one column run side by side. Click any step to see what it did.')), box);
     return wrap;
   }
 
@@ -749,7 +768,7 @@ details.fold[open] .sumline{white-space:normal}
     var title = id === '@context' ? 'Context' : id === '@outcome' ? 'Outcome' : (verifyIdx(id) ? ('verify '+verifyIdx(id).i+'/'+verifyIdx(id).n+' · '+verifyIdx(id).file) : id);
     var P = runProc(d);
     var desc = (P && processDesc(P, id, k)) || STEP_DESC[id] || STEP_DESC[k];
-    var box = h('div',{class:'detail'}, h('h3',{text:title}), desc ? h('div',{class:'stepdesc',text:desc}) : null);
+    var box = h('div',{class:'detail'}, h('h3',{}, title, desc ? tip(desc) : null));
     if (n){
       var chips = h('div',{class:'dchips'});
       chips.appendChild(h('span',{class:'chip '+(n.stopped?'warn':n.ok===false?'bad':n.running?'info':'ok'),text:n.stopped?'stopped':n.ok===false?'failed':n.running?'running':'ok'}));
@@ -802,7 +821,6 @@ details.fold[open] .sumline{white-space:normal}
       if (!d.findings.length) box.appendChild(h('div',{class:'empty',text:'No findings.'}));
       d.findings.forEach(function(f){ box.appendChild(findingCard(f)); });
     } else if (k === 'review'){
-      box.appendChild(h('div',{class:'note',text:'Findings the finder raised, with what each verifier decided.'}));
       if (!d.findings.length) box.appendChild(h('div',{class:'empty',text:'No findings.'}));
       d.findings.forEach(function(f){ box.appendChild(findingCard(f)); });
     } else if (k === 'requirements'){
@@ -898,7 +916,7 @@ details.fold[open] .sumline{white-space:normal}
           h('div',{class:'track'}, h('div',{class:'bar',style:'left:'+left+'%;width:'+w+'%;background:'+(x.ok===false?'var(--bad)':color(x.name))+(x.end?'':';opacity:.55')})),
           h('div',Object.assign({class:'wfnum',text:fmtDur((end-x.start)/1000) + (x.end?'':' · running')}, x.end ? {} : liveAttrs(x.start, '', ' · running')))));
       });
-      p.appendChild(h('div',{class:'panel'}, h('b',{text:'Timeline'}), wf, h('div',{class:'note',text:'Real start and end times from the trace. Click a bar to open that step.'})));
+      p.appendChild(h('div',{class:'panel'}, h('div',{class:'phead'}, h('b',{text:'Timeline'}), tip('Real start and end times from the trace. Click a bar to open that step.')), wf));
     } else if (s.stages.length){
       var mx = Math.max.apply(null, s.stages.map(function(x){ return x.secs; })) || 1, wf2 = h('div',{class:'wf'});
       s.stages.forEach(function(x){
@@ -1012,13 +1030,13 @@ details.fold[open] .sumline{white-space:normal}
     var P = runProc(d), o = P ? outcomeFor(j.recommendation, P.name) : null;
     return h('div',{class:'panel'},
       h('div',{}, h('b',{text:P ? 'Outcome  ' : 'Judge  '}), recChip(j.recommendation, P && P.name), ' ', h('span',{class:'chip',text:'confidence: '+j.confidence})),
-      h('pre',{class:'long',text:j.reasoning||''}),
+      h('div',{class:'reason long',text:j.reasoning||''}),
       o && o.next ? h('div',{class:'note',text:'Next: '+o.next}) : null,
       (j.blockers&&j.blockers.length) ? h('div',{}, h('b',{text:'Blockers'}), h('pre',{text:j.blockers.join('\n')})) : null,
       j.ci ? h('div',{class:'note',text:'CI: '+j.ci}) : null,
       j.prior_review_note ? h('div',{class:'note foldtext',text:'Prior reviews: '+j.prior_review_note}) : null,
       (j.architecture&&j.architecture.length) ? h('div',{style:'margin-top:6px'}, archChip(), ' ', h('b',{text:'Architecture concerns'}),
-        h('pre',{text:j.architecture.map(function(x){ return '#'+x.concern+' '+x.decision+(x.why?': '+x.why:''); }).join('\n')})) : null,
+        h('ul',{class:'archlist'}, j.architecture.map(function(x){ return h('li',{}, h('span',{class:'chip',text:'#'+x.concern+' '+x.decision}), ' ', h('span',{class:'foldtext',text:x.why||''})); }))) : null,
       j.risk && j.risk.level ? h('details',{class:'fold',open:state.open.risk?'open':null,ontoggle:function(e){ state.open.risk = e.target.open; }},
         h('summary',{}, h('b',{text:'Release risk'}), riskChip(j.risk.level), h('span',{class:'sumline',text:j.risk.summary||''})), riskBlock(j.risk, true)) : null);
   }
@@ -1187,10 +1205,6 @@ details.fold[open] .sumline{white-space:normal}
     if (!dr) return h('div',{class:'empty',text:'No draft: nothing survived verification.'});
     var id = d.summary.id, can = actionable(d) && !d.posted, ed = editState(d), p = h('div');
     if (d.posted) p.appendChild(h('div',{class:'panel'}, h('b',{text:'Posted to GitHub  '}), h('a',{href:d.posted.url,target:'_blank',rel:'noopener',text:d.posted.url})));
-    // Calls that belong to the reviewer or another team: shown here, never part of what is posted.
-    if ((dr.for_reviewer||[]).length) p.appendChild(h('div',{class:'panel'}, h('b',{text:'For you (not posted)'}),
-      h('div',{class:'note',style:'margin:4px 0 6px',text:'Decisions that are not the author\'s to make: decide, or pass them on.'}),
-      h('ul',{style:'margin:0;padding-left:18px'}, dr.for_reviewer.map(function(q){ return h('li',{}, h('span',{text:q.question}), q.who ? h('span',{class:'note',style:'margin-left:6px',text:'decides: '+q.who}) : null); }))));
     var ta = h('textarea',{class:'ta',rows:Math.min(18, Math.max(6, ed.body.split('\n').length+1)),disabled:can?null:'disabled',
       oninput:function(e){ ed.body = e.target.value; ed.dirty = true; var b = $('#savebtn'); if (b) b.disabled = false; }});
     ta.value = ed.body;
@@ -1198,7 +1212,9 @@ details.fold[open] .sumline{white-space:normal}
       /### Architecture/.test(ed.body) ? h('span',{style:'margin-left:8px'}, archChip(), h('span',{class:'note',style:'margin-left:6px',text:'ends with the architecture section; edit it here before posting'})) : null,
       h('div',{style:'margin-top:6px'}, ta)));
     ed.comments.forEach(function(c){
-      var cta = h('textarea',{class:'ta',rows:Math.min(14, Math.max(4, c.body.split('\n').length+1)),disabled:(can&&!c.removed)?null:'disabled',
+      var full = Math.min(14, Math.max(4, c.body.split('\n').length+1));
+      var cta = h('textarea',{class:'ta cmta',rows:2,title:'Click to read or edit the whole comment',disabled:(can&&!c.removed)?null:'disabled',
+        onfocus:function(e){ e.target.rows = full; e.target.classList.add('open'); }, onblur:function(e){ e.target.rows = 2; e.target.classList.remove('open'); },
         oninput:function(e){ c.body = e.target.value; ed.dirty = true; var b = $('#savebtn'); if (b) b.disabled = false; }});
       cta.value = c.body;
       var box = h('div',{class:'cm'+(c.removed?' gone':'')},
@@ -1211,7 +1227,7 @@ details.fold[open] .sumline{white-space:normal}
     if (can) p.appendChild(h('div',{class:'actions'},
       h('button',{class:'btn',id:'savebtn',disabled:ed.dirty?null:'disabled',onclick:function(){ saveEdits(d).then(function(ok){ if (ok) setMsg(id,'ok','Saved.'); }); },text:'Save edits'}),
       h('button',{class:'btn go',disabled:state.busy.post?'disabled':null,onclick:function(){ doPost(d); },text:state.busy.post?'Posting…':'Post review to GitHub ('+n+' comment'+(n===1?'':'s')+')…'}),
-      h('span',{class:'note',style:'margin:0',text:'Edits are saved to this run before posting. Line anchors cannot be changed here.'})));
+      tip('Edits are saved to this run before posting. Line anchors cannot be changed here.')));
     else if (!d.posted) p.appendChild(h('div',{class:'note',text:d.summary.archived ? 'This is an earlier run; only the latest run of a PR can be posted.' : 'A running review cannot be posted yet.'}));
     addIf(p, msgLine(id));
     return p;
@@ -1227,7 +1243,7 @@ details.fold[open] .sumline{white-space:normal}
     if (d.approved) { p.appendChild(h('div',{class:'msg ok',text:'Approved from this run on '+new Date(d.approved.t).toLocaleString()+'.'})); return p; }
     var ta = h('textarea',{class:'ta',rows:5,disabled:can?null:'disabled',oninput:function(e){ state.approveText[id] = e.target.value; }});
     ta.value = state.approveText[id] != null ? state.approveText[id] : (d.approvalText || '');
-    p.appendChild(h('div',{class:'note',text:'This text is posted with the approval.'})); p.appendChild(ta);
+    p.firstChild.appendChild(tip('This text is posted with the approval.')); p.appendChild(h('div',{style:'margin-top:8px'}, ta));
     if (can) p.appendChild(h('div',{class:'actions'},
       h('button',{class:(j.recommendation==='wait'?'btn danger':'btn go'),disabled:state.busy.approve?'disabled':null,onclick:function(){ doApprove(d); },text:state.busy.approve?'Approving…':'Approve PR on GitHub…'}),
       j.recommendation==='wait' ? h('span',{class:'note',style:'margin:0',text:'The judge said wait. You will be asked to confirm against its advice.'}) : null));
@@ -1236,9 +1252,19 @@ details.fold[open] .sumline{white-space:normal}
     return p;
   }
 
+  // Calls that belong to the reviewer or another team: first in the tab, never part of what is posted.
+  function forYouBlock(d){
+    var q = (d.draft && d.draft.for_reviewer) || [];
+    if (!q.length) return null;
+    return h('div',{class:'panel foryou'},
+      h('div',{class:'fyhead'}, h('b',{text:q.length+' decision'+(q.length===1?'':'s')+' for you'}), h('span',{class:'chip warn',text:'not posted'}),
+        tip('Calls that are not the author\'s to make: decide them, or pass them on. They are never posted.')),
+      h('ul',{class:'fylist'}, q.map(function(x){ return h('li',{}, h('span',{text:x.question}), x.who ? h('div',{class:'note',style:'margin:2px 0 0',text:'decides: '+x.who}) : null); })));
+  }
   function verdictPanel(d){
     var p = h('div');
     addIf(p, jiraWarnBlock(d));
+    addIf(p, forYouBlock(d));
     p.appendChild(d.judge ? judgeBlock(d.judge, d) : h('div',{class:'empty',text:'No judgement recorded.'}));
     addIf(p, approveBox(d));
     p.appendChild(draftEditor(d));
@@ -1298,16 +1324,24 @@ details.fold[open] .sumline{white-space:normal}
         : (!s.archived && s.status !== 'running' && s.meta) ? h('div',{style:'display:flex;gap:8px'}, resumeButton(d),
             h('button',{class:'btn'+(newCommits(d)?' go':''),onclick:function(){ doRerun(d); },title:'Run the review again on the PR as it is now',text:'↻ Re-run review'})) : null));
     main.appendChild(h('div',{class:'sub'}, s.meta ? (s.meta.author+' · '+s.meta.head+' · effort '+s.meta.effort+' · '+s.meta.model+' · ') : '', fmtWhen(s.when),
+      ' · ' + s.status + ' · ', (s.status==='running' && runStartOf(d)) ? h('span',liveAttrs(runStartOf(d))) : (s.wallExact?'':'≈')+fmtDur(s.wallSecs), ' · ' + countCalls() + ' tool calls',
       s.archived ? ' · an earlier run of this PR' : '', newCommitsChip(d), runChips(s), s.status==='running' ? h('span',{class:'live'},' ',h('span',{class:'dot running'}),' live') : null));
     addIf(main, runStrip(s));
-    var eff = s.meta && s.meta.effort, judgeCard = card(runProc(d) ? 'Outcome' : 'Judge', s.recommendation ? (outcomeFor(s.recommendation, eff) ? recLabel(s.recommendation, eff) : niceRec(s.recommendation)) : '–');
-    if (s.recommendation) judgeCard.className += ' lead tone-' + recTone(s.recommendation, eff);
-    var riskCard = s.risk ? card('Release risk', s.risk) : null;
-    if (riskCard) riskCard.className += ' tone-' + (s.risk === 'high' ? 'bad' : s.risk === 'medium' ? 'warn' : 'ok');
-    main.appendChild(h('div',{class:'cards'}, judgeCard, riskCard,
-      card('Findings', s.findings+' → '+(((v.CONFIRMED||0)+(v.PLAUSIBLE||0)))+' kept'), card('Status', s.status),
-      (s.status==='running' && runStartOf(d)) ? liveCard('Wall time', runStartOf(d)) : card('Wall time', (s.wallExact?'':'≈')+fmtDur(s.wallSecs)),
-      s.cost ? card('Cost', fmtCost(s.cost)) : card('Steps', s.stages.length || '–'), card('Tool calls', countCalls())));
+    var eff = s.meta && s.meta.effort, judgeCard = card(runProc(d) ? 'Outcome' : 'Judge', s.recommendation ? (outcomeFor(s.recommendation, eff) ? recLabel(s.recommendation, eff) : niceRec(s.recommendation)) : (s.status === 'running' ? 'running' : '—'));
+    judgeCard.className += ' lead' + (s.recommendation ? ' tone-' + recTone(s.recommendation, eff) : '');
+    // Quiet when healthy: low risk is plain, medium amber, high red.
+    var riskCard = card('Release risk', s.risk || '—');
+    if (s.risk === 'high' || s.risk === 'medium') riskCard.className += ' tone-' + (s.risk === 'high' ? 'bad' : 'warn');
+    var kept = (v.CONFIRMED||0) + (v.PLAUSIBLE||0);
+    var ghCard = card('On GitHub', d.approved ? 'approved' : d.posted ? 'posted' : d.draft ? (function(){ var n = editState(d).comments.filter(function(c){ return !c.removed; }).length; return n + ' comment' + (n === 1 ? '' : 's') + ' to post'; })() : '—');
+    if (d.approved || d.posted) ghCard.className += ' tone-ok';
+    // Cost against the usual: the median of the other finished runs.
+    var costs = state.runs.filter(function(r){ return r.id !== s.id && r.cost > 0 && r.status === 'done'; }).map(function(r){ return r.cost; }).sort(function(a,b){ return a-b; });
+    var med = costs.length >= 5 ? costs[Math.floor(costs.length / 2)] : null;
+    var costCard = card('Cost', s.cost ? fmtCost(s.cost) : '—');
+    if (med && s.cost) costCard.appendChild(h('div',{class:'base',text:'usual '+fmtCost(med)}));
+    main.appendChild(h('div',{class:'cards c5'}, judgeCard, riskCard,
+      card('Findings kept', s.findings ? kept+' of '+s.findings : '—'), ghCard, costCard));
     var tabs = h('div',{class:'tabs'});
     [['overview','Overview'],['verdict','Verdict & draft'],['findings','Findings ('+d.findings.length+')'],['trace','Trace'],['log','Log']].forEach(function(t){
       tabs.appendChild(h('button',{class:'tab'+(state.tab===t[0]?' on':''),text:t[1],onclick:function(){ state.tab = t[0]; draw(); }}));
