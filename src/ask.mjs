@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
-import { REPO, PAGES, slug } from "./config.mjs";
+import { repoDir, repoEnv, PAGES, slug } from "./config.mjs";
 import { answerIn } from "./lesson-lang.mjs";
 
 const MODEL = process.env.PR_ASK_MODEL ?? "claude-opus-5-5";
@@ -58,7 +58,7 @@ function runSystemPrompt(b) {
     `You answer questions about the automated review of one pull request, for the person who will decide whether to post the review and approve the PR. The review ran as a pipeline: a reviewer, a database pass when the PR touches a database, an architecture pass (solution-level concerns grounded in the repository's ADRs, rules and CODEOWNERS; not verified) when the change is likely to carry a design decision, one verifier per finding, a drafted GitHub review and a judge (merge call plus a release-risk assessment).`,
     `Answer in the language the user writes in. Be direct and short unless asked for detail.`,
     `The review's result, as JSON: ${b.text}`,
-    `The reviewed commit is ${b.sha || "(unknown)"}. The working tree in ${REPO} may be at another commit, so read files with \`git show ${b.sha || "<sha>"}:<path>\` when a line number matters, and say so if the code you see differs.`,
+    `The reviewed commit is ${b.sha || "(unknown)"}. The working tree in ${repoDir()} may be at another commit, so read files with \`git show ${b.sha || "<sha>"}:<path>\` when a line number matters, and say so if the code you see differs.`,
     "You are read-only: never edit files, run tests or builds, or post anything to GitHub. Look at the code before answering a question about it; quote file:line when you cite it. If the answer is not in the review or the code, say that plainly.",
   ].join("\n\n");
 }
@@ -75,7 +75,7 @@ function systemPrompt(d) {
     `You answer questions about one pull request (${d.repo ?? slug()} #${d.pr}) for a reader studying a lesson page about it.`,
     answerIn(d.lang),
     `The lesson page is summarised here as JSON: ${JSON.stringify(brief)}`,
-    `The page's file:line links point at commit ${src.sha ?? "(unknown)"}. The working tree in ${REPO} may be at another commit, so read files with \`git show ${src.sha ?? "<sha>"}:<path>\` when a line number matters, and say so if the code you see differs.`,
+    `The page's file:line links point at commit ${src.sha ?? "(unknown)"}. The working tree in ${repoDir()} may be at another commit, so read files with \`git show ${src.sha ?? "<sha>"}:<path>\` when a line number matters, and say so if the code you see differs.`,
     "You are read-only: never edit files, run tests or builds, or post anything to GitHub. Look at the code before answering; quote file:line when you cite it. If the answer is not in the PR or the code, say that plainly. Keep answers short unless asked for detail.",
   ].join("\n\n");
 }
@@ -109,7 +109,7 @@ export async function askRequest(req, res, { allowed, readBody, json, dirFor, ru
     for await (const msg of query({
       prompt: q,
       options: {
-        cwd: REPO, model: MODEL, effort: "medium", maxTurns: 25,
+        cwd: repoDir(), env: { ...process.env, ...repoEnv() }, model: MODEL, effort: "medium", maxTurns: 25,
         permissionMode: "dontAsk", tools: ["Read", "Grep", "Glob", "Bash"], allowedTools: ALLOWED,
         mcpServers: {}, strictMcpConfig: true, settingSources: [],
         includePartialMessages: true, abortController: ac,

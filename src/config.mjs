@@ -2,12 +2,19 @@
 // environment variable; nothing is specific to one team or one machine.
 import { execFile, execFileSync } from "node:child_process";
 import { homedir } from "node:os";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The checkout the agents read code from. Default: the directory you run the command in.
 export const REPO = resolve(process.env.REVIEW_RELAY_REPO ?? process.cwd());
+
+// The viewer shows one repository per request (its repository picker): inside repoContext.run({ slug, path, runs, env })
+// slug(), repoDir(), runsDir() and repoEnv() answer for that repository instead of this process's.
+export const repoContext = new AsyncLocalStorage();
+export const repoDir = () => repoContext.getStore()?.path ?? REPO;
+export const repoEnv = () => repoContext.getStore()?.env ?? {};
 
 // Per-user state: runs/, the Slack inbox config. Not inside the repo being reviewed.
 export const HOME_DIR = process.env.REVIEW_RELAY_HOME ?? join(homedir(), ".review-relay");
@@ -18,6 +25,8 @@ export const PAGES = process.env.PR_LEARN_PAGES ?? join(homedir(), ".claude/pr-l
 // "owner/name" of the repository, from REVIEW_RELAY_SLUG or from `gh` run inside REPO.
 let slugCache = null;
 export function slug() {
+  const ctx = repoContext.getStore();
+  if (ctx) return ctx.slug;
   if (slugCache) return slugCache;
   const fromEnv = process.env.REVIEW_RELAY_SLUG;
   if (fromEnv && /^[\w.-]+\/[\w.-]+$/.test(fromEnv)) return (slugCache = fromEnv);
@@ -40,8 +49,48 @@ export function runsFor(repoSlug, { home = HOME_DIR, env = process.env } = {}) {
   if (!owner) { mkdirSync(main, { recursive: true }); writeFileSync(mark, `${repoSlug}\n`); owner = repoSlug; }
   return owner.toLowerCase() === repoSlug.toLowerCase() ? main : join(home, "repos", ...repoSlug.split("/"), "runs");
 }
+// Each run folder keeps the checkout it was reviewed from (.checkout), so the viewer can act on any repository.
 let runsCache = null;
-export const runsDir = () => (runsCache ??= runsFor(slug()));
+export function runsDir() {
+  const ctx = repoContext.getStore();
+  if (ctx) return ctx.runs;
+  if (runsCache) return runsCache;
+  runsCache = runsFor(slug());
+  try { mkdirSync(runsCache, { recursive: true }); writeFileSync(join(runsCache, ".checkout"), `${REPO}\n`); } catch { /* read-only is fine */ }
+  return runsCache;
+}
+
+// The repositories that have runs: { slug, path, runs }. path is null when no run recorded its checkout (actions on
+// it are then refused), except for this process's own repository.
+export function knownRepos({ home = HOME_DIR, current = null } = {}) {
+  const read = (f) => { try { return readFileSync(f, "utf8").trim() || null; } catch { return null; } };
+  const out = [];
+  const main = join(home, "runs"), mainSlug = read(join(main, ".repo"));
+  if (mainSlug) out.push({ slug: mainSlug, path: read(join(main, ".checkout")), runs: main });
+  const dirs = (d) => { try { return readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { return []; } };
+  for (const owner of dirs(join(home, "repos"))) for (const name of dirs(join(home, "repos", owner))) {
+    const runs = join(home, "repos", owner, name, "runs");
+    if (existsSync(runs)) out.push({ slug: `${owner}/${name}`, path: read(join(runs, ".checkout")), runs });
+  }
+  if (current) {
+    const me = out.find((r) => r.slug.toLowerCase() === current.slug.toLowerCase());
+    if (me) me.path ??= current.path; else out.unshift(current);
+  }
+  return out;
+}
+
+// gh as the repository's owner when gh is logged in as that account (a personal repository while another account is
+// the active one); otherwise gh's active account.
+const tokens = new Map();
+export function ownerEnv(repoSlug) {
+  const owner = repoSlug.split("/")[0];
+  if (!tokens.has(owner)) {
+    let t = "";
+    try { t = execFileSync("gh", ["auth", "token", "--user", owner], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* not logged in as it */ }
+    tokens.set(owner, t);
+  }
+  return tokens.get(owner) ? { GH_TOKEN: tokens.get(owner) } : {};
+}
 export const prUrl = (num) => `https://github.com/${slug()}/pull/${num}`;
 
 // The pr-learn skill that ships in this repo, and whether it is also installed for Claude Code

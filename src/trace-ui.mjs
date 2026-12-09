@@ -10,7 +10,7 @@ import { join, dirname, basename } from "node:path";
 import { homedir } from "node:os";
 import { createInbox } from "./inbox.mjs";
 import { askRequest } from "./ask.mjs";
-import { REPO, PAGES, slug, openPath } from "./config.mjs";
+import { REPO, PAGES, slug, openPath, repoContext, repoDir, repoEnv, knownRepos, ownerEnv } from "./config.mjs";
 import { postable } from "./sources.mjs";
 import { processList, checkEffort, approveAllowed } from "./process.mjs";
 import { DEFAULT_MODEL, STAGE_MODELS, loadModelConfig, modelChoices, allowedModel } from "./models.mjs";
@@ -289,7 +289,7 @@ async function stopRequest(req, res, runs, json) {
 // or (for approval) when the judge said wait and the request does not say "override".
 async function prNow(num, runHead) {
   if (dryRun()) return { headRefOid: process.env.REVIEW_RELAY_DRY_HEAD ?? runHead ?? "dryrun", state: "OPEN", url: `https://github.com/${slug()}/pull/${num}` };
-  const { stdout } = await sh("gh", ["pr", "view", String(num), "--json", "headRefOid,state,url"], { cwd: REPO });
+  const { stdout } = await sh("gh", ["pr", "view", String(num), "--json", "headRefOid,state,url"], { cwd: repoDir(), env: { ...process.env, ...repoEnv() } });
   return JSON.parse(stdout);
 }
 
@@ -357,7 +357,7 @@ async function actOnPR(kind, req, res, runs, json) {
     if (dryRun()) return json(res, 200, { dryRun: true, payload });
     await writeFile(join(r.dir, "payload.json"), JSON.stringify(payload));
     try {
-      const { stdout } = await sh("gh", ["api", `repos/${slug()}/pulls/${ask.id}/reviews`, "--method", "POST", "--input", join(r.dir, "payload.json"), "--jq", ".html_url"], { cwd: REPO });
+      const { stdout } = await sh("gh", ["api", `repos/${slug()}/pulls/${ask.id}/reviews`, "--method", "POST", "--input", join(r.dir, "payload.json"), "--jq", ".html_url"], { cwd: repoDir(), env: { ...process.env, ...repoEnv() } });
       const url = stdout.trim();
       await writeFile(file, JSON.stringify({ url, t: Date.now(), comments: payload.comments.length }));
       reactOnSlack(ask.id, "comment");
@@ -373,7 +373,7 @@ async function actOnPR(kind, req, res, runs, json) {
   }
   if (dryRun()) return json(res, 200, { dryRun: true, body: text });
   try {
-    await sh("gh", ["pr", "review", String(ask.id), "--approve", "--body", text], { cwd: REPO });
+    await sh("gh", ["pr", "review", String(ask.id), "--approve", "--body", text], { cwd: repoDir(), env: { ...process.env, ...repoEnv() } });
     await writeFile(file, JSON.stringify({ url: now.url, t: Date.now(), body: text }));
     reactOnSlack(ask.id, "approve");
     return json(res, 200, { ok: true, url: now.url });
@@ -410,7 +410,7 @@ async function startResume(req, res, runs, json) {
   const argv = [process.env.REVIEW_RELAY_SCRIPT ?? join(HERE, "review-relay.mjs"), "resume", num, ...(from ? ["--from", from] : [])];
   if (dryRun()) return json(res, 200, { dryRun: true, argv: argv.slice(1), id: num });
   const out = openSync(join(dir, "last-output.log"), "w");
-  const child = spawn(process.execPath, argv, { cwd: REPO, detached: true, stdio: ["ignore", out, out], env: { ...process.env, REVIEW_RELAY_TRIGGER: "viewer" } });
+  const child = spawn(process.execPath, argv, { cwd: repoDir(), detached: true, stdio: ["ignore", out, out], env: { ...process.env, ...repoEnv(), REVIEW_RELAY_REPO: repoDir(), REVIEW_RELAY_TRIGGER: "viewer" } });
   child.unref();
   closeSync(out);
   child.on("error", () => {});
@@ -431,7 +431,7 @@ async function startArchitecture(req, res, runs, json) {
   const argv = [process.env.REVIEW_RELAY_SCRIPT ?? join(HERE, "review-relay.mjs"), "architecture", num];
   if (dryRun()) return json(res, 200, { dryRun: true, argv: argv.slice(1), id: num });
   const out = openSync(join(dir, "last-output.log"), "w");
-  const child = spawn(process.execPath, argv, { cwd: REPO, detached: true, stdio: ["ignore", out, out], env: { ...process.env, REVIEW_RELAY_TRIGGER: "viewer" } });
+  const child = spawn(process.execPath, argv, { cwd: repoDir(), detached: true, stdio: ["ignore", out, out], env: { ...process.env, ...repoEnv(), REVIEW_RELAY_REPO: repoDir(), REVIEW_RELAY_TRIGGER: "viewer" } });
   child.unref();
   closeSync(out);
   child.on("error", () => {});
@@ -465,7 +465,7 @@ async function startReview(req, res, runs, json) {
 
   await mkdir(dir, { recursive: true });
   const out = openSync(join(dir, "last-output.log"), "w");
-  const child = spawn(process.execPath, argv, { cwd: REPO, detached: true, stdio: ["ignore", out, out], env: { ...process.env, REVIEW_RELAY_TRIGGER: "viewer" } });
+  const child = spawn(process.execPath, argv, { cwd: repoDir(), detached: true, stdio: ["ignore", out, out], env: { ...process.env, ...repoEnv(), REVIEW_RELAY_REPO: repoDir(), REVIEW_RELAY_TRIGGER: "viewer" } });
   child.unref();
   closeSync(out);
   child.on("error", () => {});
@@ -532,14 +532,20 @@ async function startLesson(req, res, runs, json) {
   const argv = [process.env.REVIEW_RELAY_SCRIPT ?? join(HERE, "review-relay.mjs"), "lesson", num];
   if (dryRun()) return json(res, 200, { dryRun: true, argv: argv.slice(1) });
   const out = openSync(join(dir, "lesson-output.log"), "w");
-  const child = spawn(process.execPath, argv, { cwd: REPO, detached: true, stdio: ["ignore", out, out], env: process.env });
+  const child = spawn(process.execPath, argv, { cwd: repoDir(), detached: true, stdio: ["ignore", out, out], env: { ...process.env, ...repoEnv(), REVIEW_RELAY_REPO: repoDir() } });
   child.unref(); closeSync(out); child.on("error", () => {});
   const died = await diedEarly(child, join(dir, "lesson-output.log"));
   if (died) return json(res, 500, { error: `The lesson ${died}` });
   return json(res, 200, { ok: true });
 }
 
-export async function serve(args, runs) {
+// The repository a request is about: ?repo=owner/name from the page's picker, else this process's own.
+export function pickRepo(want, repos, own) {
+  const r = (want && repos.find((x) => x.slug.toLowerCase() === String(want).toLowerCase())) || repos.find((x) => x.slug === own.slug) || own;
+  return { ...r, env: r.slug === own.slug ? {} : ownerEnv(r.slug) };
+}
+
+export async function serve(args, ownRuns) {
   let port = 7878, open = true, focus = null;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--port") port = +args[++i];
@@ -547,19 +553,26 @@ export async function serve(args, runs) {
     else if (/^\d+$/.test(args[i]) || /\/pull\/(\d+)/.test(args[i])) focus = args[i].match(/\d+$/)?.[0] ?? args[i].match(/\/pull\/(\d+)/)[1];
   }
   // Read per request, so editing the page needs no restart.
-  const inbox = createInbox(runs, async (pr) => {
-    const s = await summarize(runs, pr);
+  const own = { slug: slug(), path: REPO, runs: ownRuns };
+  const inbox = createInbox(ownRuns, async (pr) => {
+    const s = await summarize(ownRuns, pr);
     return s ? { status: s.status, recommendation: s.recommendation, when: s.when, findings: s.findings, verdicts: s.verdicts } : null;
   });
   const loadPage = () => readFile(join(HERE, "trace-ui.html"), "utf8");
   const json = (res, code, body) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
 
   inboxRef = inbox;
-  const server = createServer(async (req, res) => {
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, "http://localhost");
+    const repos = knownRepos({ current: own }), ctx = pickRepo(url.searchParams.get("repo"), repos, own);
+    return repoContext.run(ctx, () => handle(req, res, url, ctx, repos));
+  });
+  async function handle(req, res, url, ctx, repos) {
+    const runs = ctx.runs;
     try {
-      const url = new URL(req.url, "http://localhost");
       if (url.pathname === "/") { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); return res.end(await loadPage()); }
       if (req.method === "POST") {
+        if (!ctx.path && !url.pathname.startsWith("/api/inbox")) return json(res, 409, { error: `No checkout of ${ctx.slug} is known yet: review one of its PRs from its checkout once.` });
         if (url.pathname === "/api/stop") return await stopRequest(req, res, runs, json);
         if (url.pathname === "/api/inbox/poll") {
           if (!allowed(req)) return json(res, 403, { error: "forbidden" });
@@ -589,7 +602,7 @@ export async function serve(args, runs) {
         catch { return json(res, 200, { head: null, state: null }); }
       }
       if (url.pathname === "/api/about") return json(res, 200, await aboutInfo());
-      if (url.pathname === "/api/config") return json(res, 200, { slug: slug() });
+      if (url.pathname === "/api/config") return json(res, 200, { slug: slug(), own: own.slug, repos: repos.map((r) => ({ slug: r.slug, actions: Boolean(r.path) })) });
       if (url.pathname === "/api/processes") return json(res, 200, processList());
       if (url.pathname === "/api/models") {
         const cfg = loadModelConfig();
@@ -622,7 +635,7 @@ export async function serve(args, runs) {
       if (url.pathname === "/api/stream") return tail(res, runs, url.searchParams.get("id"));
       res.writeHead(404).end("not found");
     } catch (e) { json(res, 500, { error: String(e?.message ?? e) }); }
-  });
+  }
 
   for (let p = port; p < port + 10; p++) {
     const ok = await new Promise((resolve) => {
@@ -631,7 +644,7 @@ export async function serve(args, runs) {
     });
     if (ok) {
       const target = `http://127.0.0.1:${p}/${focus ? `#${focus}` : ""}`;
-      console.log(`review-relay trace  ${target}   (Ctrl-C to stop; runs read from ${runs})`);
+      console.log(`review-relay trace  ${target}   (Ctrl-C to stop; runs read from ${ownRuns}, other repositories from the page's picker)`);
       if (open) openPath(target);
       return new Promise(() => {});
     }

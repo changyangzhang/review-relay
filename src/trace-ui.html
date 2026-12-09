@@ -44,6 +44,7 @@ code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size
 #side{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
 #side header{padding:14px 14px 8px}
 #side h1{font-size:15px;margin:0 0 8px}
+#repo{width:100%;margin:0 0 10px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font:inherit}
 #q{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 #list{overflow:auto;flex:1}
 .row{display:block;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer;color:inherit;text-decoration:none}
@@ -333,7 +334,7 @@ details.fold[open] .sumline{white-space:normal}
 <body>
 <div id="app">
   <aside id="side">
-    <header><div class="top"><h1 class="brand"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231f2de6%22/%3E%3Cg fill=%22none%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M17 19l13 13-13 13%22 stroke=%22%23ffffff%22/%3E%3Cpath d=%22M33 19l13 13-13 13%22 stroke=%22%239cc3ff%22/%3E%3C/g%3E%3C/svg%3E" alt="" width="22" height="22">review-relay</h1><div class="theme" role="group" aria-label="Colour theme"><button data-theme-set="auto" title="Follow system" aria-pressed="false">◐</button><button data-theme-set="light" title="Light" aria-pressed="false">☀</button><button data-theme-set="dark" title="Dark" aria-pressed="false">☾</button></div></div><button class="btn go" id="newbtn">＋ New review</button><button class="btn inbtn" id="inbtn"><span>Review inbox (Slack)</span><span class="n" id="inn" hidden></span></button><input id="q" placeholder="Search PR number or title"><div class="note" id="count"></div></header>
+    <header><div class="top"><h1 class="brand"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231f2de6%22/%3E%3Cg fill=%22none%22 stroke-width=%227%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M17 19l13 13-13 13%22 stroke=%22%23ffffff%22/%3E%3Cpath d=%22M33 19l13 13-13 13%22 stroke=%22%239cc3ff%22/%3E%3C/g%3E%3C/svg%3E" alt="" width="22" height="22">review-relay</h1><div class="theme" role="group" aria-label="Colour theme"><button data-theme-set="auto" title="Follow system" aria-pressed="false">◐</button><button data-theme-set="light" title="Light" aria-pressed="false">☀</button><button data-theme-set="dark" title="Dark" aria-pressed="false">☾</button></div></div><select id="repo" aria-label="Repository" hidden></select><button class="btn go" id="newbtn">＋ New review</button><button class="btn inbtn" id="inbtn"><span>Review inbox (Slack)</span><span class="n" id="inn" hidden></span></button><input id="q" placeholder="Search PR number or title"><div class="note" id="count"></div></header>
     <div id="list"></div>
     <div id="about" class="about"></div>
   </aside>
@@ -341,6 +342,13 @@ details.fold[open] .sumline{white-space:normal}
 </div>
 <div id="framepark" hidden></div>
 <script>
+// The repository the page shows (the picker; ?repo= keeps it across reloads): every /api/ call carries it.
+var REPO_PICK = new URLSearchParams(location.search).get('repo') || '';
+(function(){
+  function withRepo(u){ if (!REPO_PICK || typeof u !== 'string' || u.indexOf('/api/') !== 0) return u; return u + (u.indexOf('?') < 0 ? '?' : '&') + 'repo=' + encodeURIComponent(REPO_PICK); }
+  var f = window.fetch; window.fetch = function(u, o){ return f.call(window, withRepo(u), o); };
+  var E = window.EventSource; window.EventSource = function(u, o){ return new E(withRepo(u), o); };
+})();
 (function(){
   var $ = function(s){ return document.querySelector(s); };
   function h(tag, attrs){
@@ -1782,7 +1790,15 @@ details.fold[open] .sumline{white-space:normal}
     renderList(); if (state.detail) draw();
   }).catch(function(){});
   fetch('/api/models').then(function(r){ return r.json(); }).then(function(m){ if (m && Array.isArray(m.models)) state.models = m; }).catch(function(){});
-  fetch('/api/config').then(function(r){ return r.json(); }).then(function(c){ state.slug = c.slug || ''; if (state.detail) draw(); }).catch(function(){});
+  fetch('/api/config').then(function(r){ return r.json(); }).then(function(c){
+    state.slug = c.slug || ''; if (state.detail) draw();
+    var sel = $('#repo'), repos = c.repos || [];
+    sel.innerHTML = '';
+    repos.forEach(function(r){ var o = document.createElement('option'); o.value = r.slug; o.textContent = r.slug + (r.actions ? '' : ' (read only)'); o.selected = r.slug === c.slug; sel.appendChild(o); });
+    sel.hidden = repos.length < 2;
+    sel.onchange = function(){ var q = new URLSearchParams(location.search); if (sel.value === c.own) q.delete('repo'); else q.set('repo', sel.value); location.href = location.pathname + (q.toString() ? '?' + q : ''); };
+    $('#inbtn').hidden = c.slug !== c.own;
+  }).catch(function(){});
   loadList().then(function(){
     var want = location.hash.slice(1);
     loadInbox();
