@@ -9,15 +9,19 @@ set -u -o pipefail
 
 MAX="${PR_LOOP_MAX:-4}"
 NUDGES=2
-RUNS="${REVIEW_RELAY_RUNS:-${REVIEW_RELAY_HOME:-$HOME/.review-relay}/runs}"
+# This repository's run folders (each repository has its own); the default folder if review-relay cannot tell.
+runs_of() { (cd "${1:-.}" 2>/dev/null && review-relay runs-dir 2>/dev/null) || echo "${REVIEW_RELAY_RUNS:-${REVIEW_RELAY_HOME:-$HOME/.review-relay}/runs}"; }
 
-sid=$(jq -r '.session_id // empty' 2>/dev/null) || sid=''
+input=$(cat)
+sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null) || sid=''
+cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null) || cwd=''
 [ -z "$sid" ] && exit 0
 state="$HOME/.claude/state/pr-loop-$sid.json"
 [ -f "$state" ] || exit 0
 
 pr=$(jq -r '.pr' "$state"); iter=$(jq -r '.iter // 0' "$state"); started=$(jq -r '.started' "$state")
 seen=$(jq -r '.seen // 0' "$state"); nudge=$(jq -r '.nudge // 0' "$state")
+RUNS=$(runs_of "$cwd")
 dir="$RUNS/$pr"; judge="$dir/judge.json"
 
 running=0

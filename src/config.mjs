@@ -2,7 +2,7 @@
 // environment variable; nothing is specific to one team or one machine.
 import { execFile, execFileSync } from "node:child_process";
 import { homedir } from "node:os";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,7 +11,6 @@ export const REPO = resolve(process.env.REVIEW_RELAY_REPO ?? process.cwd());
 
 // Per-user state: runs/, the Slack inbox config. Not inside the repo being reviewed.
 export const HOME_DIR = process.env.REVIEW_RELAY_HOME ?? join(homedir(), ".review-relay");
-export const RUNS = process.env.REVIEW_RELAY_RUNS ?? join(HOME_DIR, "runs");
 
 // Where the pr-learn skill writes its pages (build.py uses the same folder).
 export const PAGES = process.env.PR_LEARN_PAGES ?? join(homedir(), ".claude/pr-learn/pages");
@@ -30,6 +29,19 @@ export function slug() {
   throw new Error(`cannot tell which GitHub repository ${REPO} is. Run from inside a clone ` +
     "(with `gh auth login` done), or set REVIEW_RELAY_REPO to the clone and/or REVIEW_RELAY_SLUG=owner/name.");
 }
+// Run folders are named by PR number, so each repository has its own: runs/ belongs to the repository named in
+// runs/.repo (the first one reviewed, written then), and any other repository's go in repos/<owner>/<name>/runs.
+// REVIEW_RELAY_RUNS sets one folder for every repository.
+export function runsFor(repoSlug, { home = HOME_DIR, env = process.env } = {}) {
+  if (env.REVIEW_RELAY_RUNS) return env.REVIEW_RELAY_RUNS;
+  const main = join(home, "runs"), mark = join(main, ".repo");
+  let owner = "";
+  try { owner = readFileSync(mark, "utf8").trim(); } catch { /* not claimed yet */ }
+  if (!owner) { mkdirSync(main, { recursive: true }); writeFileSync(mark, `${repoSlug}\n`); owner = repoSlug; }
+  return owner.toLowerCase() === repoSlug.toLowerCase() ? main : join(home, "repos", ...repoSlug.split("/"), "runs");
+}
+let runsCache = null;
+export const runsDir = () => (runsCache ??= runsFor(slug()));
 export const prUrl = (num) => `https://github.com/${slug()}/pull/${num}`;
 
 // The pr-learn skill that ships in this repo, and whether it is also installed for Claude Code

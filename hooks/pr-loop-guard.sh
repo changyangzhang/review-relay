@@ -7,7 +7,8 @@
 set -u -o pipefail
 
 MIN="${PR_LOOP_MIN_LINES:-50}"
-RUNS="${REVIEW_RELAY_RUNS:-${REVIEW_RELAY_HOME:-$HOME/.review-relay}/runs}"
+# This repository's run folders (each repository has its own); the default folder if review-relay cannot tell.
+runs_of() { (cd "${1:-.}" 2>/dev/null && review-relay runs-dir 2>/dev/null) || echo "${REVIEW_RELAY_RUNS:-${REVIEW_RELAY_HOME:-$HOME/.review-relay}/runs}"; }
 
 input=$(cat)
 sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null) || sid=''
@@ -22,6 +23,7 @@ pr=$(printf '%s' "$cmd" | sed -nE 's#.*(^|[;&|[:space:]])review-relay[[:space:]]
 state="$HOME/.claude/state/pr-loop-$sid.json"
 [ -f "$state" ] || exit 0
 [ "$(jq -r '.pr' "$state")" = "$pr" ] || exit 0
+RUNS=$(runs_of "$cwd")
 started=$(jq -r '.started // 0' "$state")
 
 # This command starts a review inside an armed review loop: leave a short-lived marker so review-relay

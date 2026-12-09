@@ -61,7 +61,7 @@ use the review instructions in `src/stages.mjs`, or set it to your own review sk
 
 | Path | What | Created by |
 |---|---|---|
-| `~/.review-relay/runs/` | run folders, Slack inbox data | the tool (`REVIEW_RELAY_HOME` / `REVIEW_RELAY_RUNS` move it) |
+| `~/.review-relay/runs/`, `~/.review-relay/repos/*/*/runs/` | run folders (one per repository), Slack inbox data | the tool (`REVIEW_RELAY_HOME` / `REVIEW_RELAY_RUNS` move it) |
 | `~/.review-relay/inbox-config.json` | your Slack settings (optional) | you |
 | `~/.review-relay/mcp-servers.json` | the MCP server names seen in session init messages, so the inbox poll and the Jira read can deny the ones they do not use | the tool |
 | `~/.review-relay/env` | your Jira token as an `export` line, mode 600, loaded from your shell profile (optional) | `scripts/setup.sh` |

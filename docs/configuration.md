@@ -10,7 +10,7 @@ page lists what you can change.
 | `REVIEW_RELAY_REPO` | current directory | The clone the agents use as working directory and read code from. |
 | `REVIEW_RELAY_SLUG` | `gh repo view` in the clone | `owner/name`. Set it if `gh` cannot tell (a fork with several remotes, for example). |
 | `REVIEW_RELAY_HOME` | `~/.review-relay` | Base folder for runs and the Slack inbox config. |
-| `REVIEW_RELAY_RUNS` | `$REVIEW_RELAY_HOME/runs` | Where run folders go. |
+| `REVIEW_RELAY_RUNS` | per repository | Where run folders go, for every repository. Unset, `runs/` is the first reviewed repository's (named in `runs/.repo`) and any other's are in `repos/<owner>/<name>/runs`, so two repositories' PR numbers never share a folder; `review-relay runs-dir` prints the current repository's. |
 | `REVIEW_RELAY_COMMAND` | `/code-review` | Review stage. The default is Claude Code's built-in `/code-review`, run as `<command> <effort> <url>`. `inline` uses the review instructions in `src/stages.mjs` instead (for a Claude Code that lacks `/code-review`); any other slash command works too. |
 | `PR_LEARN_PAGES` | `~/.claude/pr-learn/pages` | Where lesson pages are written and served from. Set it for `build.py` and the viewer alike. |
 | `PR_LEARN_HOME` | `~/.claude/pr-learn` | The learner's local pr-learn folder: `profile.json`, and `labels.<lang>.json` with the page's headings and buttons for a second language. |

@@ -35,7 +35,7 @@ import { requirementsFindings, coverageNotes } from "./requirements.mjs";
 import { loadArchitectureConfig, architectureNeeded, keepGrounded, architectureNotes, planReview } from "./architecture.mjs";
 import { loadEffortConfig, pickEffort } from "./effort.mjs";
 import { withSource, tagDraftSources, postable } from "./sources.mjs";
-import { REPO, RUNS, HOME_DIR, ARCHITECTURE_MODE, slug, prUrl, openPath } from "./config.mjs";
+import { REPO, runsDir, HOME_DIR, ARCHITECTURE_MODE, slug, prUrl, openPath } from "./config.mjs";
 import { stageOptions } from "./sdk-options.mjs";
 import { draftChecked, needsDraft, splitVerdicts, stillPresent, settleRecommendation } from "./verdicts.mjs";
 import { carriedFindings, earlierConcerns, applyFixCheck, reusable } from "./carry.mjs";
@@ -72,8 +72,7 @@ function progress(line) {
   process.stderr.write(line + "\n");
   if (LOG) appendFileSync(LOG, line + "\n");
 }
-export { RUNS };
-const runDir = (num) => join(RUNS, String(num));
+const runDir = (num) => join(runsDir(), String(num));
 const DB_CONFIG_FILE = process.env.REVIEW_RELAY_DB_CONFIG ?? join(HOME_DIR, "db-config.json");
 const JIRA_CONFIG_FILE = process.env.REVIEW_RELAY_JIRA_CONFIG ?? join(HOME_DIR, "jira-config.json");
 const EFFORT_CONFIG_FILE = process.env.REVIEW_RELAY_EFFORT_CONFIG ?? join(HOME_DIR, "effort-config.json");
@@ -1076,9 +1075,12 @@ const [verb, maybeNum, ...actArgs] = process.argv.slice(2);
 const bodyFlag = actArgs.indexOf("--body");
 const bodyOverride = bodyFlag >= 0 ? actArgs[bodyFlag + 1] : undefined;
 if (bodyFlag >= 0 && !bodyOverride?.trim()) { console.error("--body needs the approval text"); process.exit(1); }
-// `trace` is the history and live viewer: a local web page over runs/. It only reads files.
-const entry = verb === "trace"
-  ? import("./trace-ui.mjs").then((m) => m.serve(process.argv.slice(3), RUNS))
+// `trace` is the history and live viewer: a local web page over the repository's runs. It only reads files.
+// `runs-dir [<pr>]` prints where this repository's runs (or that PR's run) are, for hooks and other tools.
+const entry = verb === "runs-dir"
+  ? Promise.resolve().then(() => console.log(maybeNum ? runDir(maybeNum.match(/\d+/)?.[0] ?? maybeNum) : runsDir()))
+  : verb === "trace"
+  ? import("./trace-ui.mjs").then((m) => m.serve(process.argv.slice(3), runsDir()))
   : verb === "lesson"
   ? lessonOnly(maybeNum?.match(/\d+/)?.[0] ?? maybeNum)
   : verb === "resume"

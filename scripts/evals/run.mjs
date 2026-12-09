@@ -10,7 +10,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync, existsSync, readFileSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { REPO, RUNS, HOME_DIR, slug } from "../../src/config.mjs";
+import { REPO, runsDir, HOME_DIR, slug } from "../../src/config.mjs";
 import { sdkEffort } from "../../src/process.mjs";
 import { AGENTS, agentNamed } from "./agents/index.mjs";
 import { findRuns, fill } from "./lib/runs.mjs";
@@ -45,7 +45,7 @@ const ctx = {
 const fresh = (c) => (ctx.currentHead(c.pr) ?? "").startsWith(c.head);
 
 function casesFor(agent, o) {
-  let all = findRuns(RUNS).flatMap((run) => agent.cases(run, ctx, o.source));
+  let all = findRuns(runsDir()).flatMap((run) => agent.cases(run, ctx, o.source));
   if (o.prs) all = all.filter((c) => o.prs.includes(String(c.pr)));
   const skipped = { movedHead: 0 };
   if (!o.anyHead && !agent.selfContained) all = all.filter((c) => (fresh(c) ? true : (skipped.movedHead++, false)));
@@ -53,7 +53,7 @@ function casesFor(agent, o) {
 }
 
 function listAll(o) {
-  console.log(`runs in ${RUNS}; cases per agent (${o.anyHead ? "any head" : "head unchanged since the run"}):`);
+  console.log(`runs in ${runsDir()}; cases per agent (${o.anyHead ? "any head" : "head unchanged since the run"}):`);
   for (const a of AGENTS) {
     const { all } = casesFor(a, o);
     const by = all.reduce((m, c) => ((m[c.source] = (m[c.source] ?? 0) + 1), m), {});
