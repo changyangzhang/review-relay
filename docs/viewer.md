@@ -5,6 +5,11 @@ It is the main way to watch a run, inspect what every agent did, and act on the 
 folders, so it also works on runs started from the terminal or from Claude Code, and the pipeline never
 depends on it being open.
 
+One viewer shows every repository you have reviewed: the picker above **New review** switches between them (`?repo=owner/name`
+keeps the choice). Reviews started, re-run or posted from it act on that repository's checkout (the one its runs recorded),
+and gh works as the repository's owner when gh is logged in as that account. The Slack inbox belongs to the viewer's own
+repository and is shown only there.
+
 ![The review-relay viewer: run history on the left, the pipeline flow diagram with one verifier per finding in the middle, and a step's result below](images/viewer-overview.png)
 
 *The Overview tab of a finished run (a review of the public pull request
