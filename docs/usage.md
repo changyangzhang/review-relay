@@ -161,8 +161,9 @@ Under `~/.review-relay/runs/<pr>/` (change with `REVIEW_RELAY_HOME` or `REVIEW_R
 | `progress.log`, `trace.jsonl` | the driver; the log is human-readable, the trace has every tool call |
 | `prompts.jsonl` | the driver: each stage's exact prompt, model, effort and Claude Code version, so [the evals](evals.md) can replay it |
 | `pr-state.json` | gather: the review history, the PR's state and the head commit's date when the run started; the judge decides on this snapshot. CI is not read: passing it is required to merge anyway, so nothing posted mentions it |
-| `findings.json` | review (the database pass's findings are merged in before verification). Each finding has a `source`: `review`, `db` or `jira` (the requirements stage) |
+| `findings.json` | review (the database and lifecycle passes' findings are merged in before verification). Each finding has a `source`: `review`, `db`, `lifecycle` or `jira` (the requirements stage) |
 | `db.json` | the database pass: its findings and its notes on locks, rollout, reversibility and scale (only when the PR touches a database) |
+| `lifecycle.json` | the lifecycle pass: its findings about long-lived work and the server code it meets (only when the change starts some) |
 | `jira.json`, `jira.txt` | the Jira issue(s) the PR links, as read, and the exact text the requirements stage and the judge were given; `jira.json` also lists any ticket text found in what could be posted (only when Jira is set up) |
 | `requirements.json` | the requirements stage: its findings and the met / unmet / unclear list for the judge (only when a Jira issue was read) |
 | `architecture.json` | the architecture stage after grounding: `fit`, the `concerns` that cite files existing at the head, the `dropped` ones and why, and the stage's `raw` output; or `{"skipped": "<reason>"}` when it did not run. `resume` reuses it |

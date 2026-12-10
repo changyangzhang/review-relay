@@ -192,6 +192,43 @@ Write the file even when there are no findings: {"findings":[],"notes":{...}}.
 Do not post anything to GitHub. Do not connect to or query any database. Do not run tests or builds.
 `;
 
+// The lifecycle pass: runs beside the general review when the change starts long-lived work. The general review stays on
+// the changed lines; this one follows the long-lived work into the server machinery the diff does not show.
+export const lifecyclePrompt = (url, head, plan, out) => `
+Review the LIFECYCLE of the long-lived work that ${url} starts (head ${head}). A general review runs beside you and
+covers the changed lines; do not repeat it. Your job is what happens to this work over its whole life, in the
+running server, which mostly means reading code outside the diff.
+${SCOPE}
+The change starts long-lived work (${plan.signals.join(", ")}) in: ${plan.files.join(", ")}.
+Read the code AT THE PR HEAD (\`${DIFF}\`, \`git show ${head}:<path>\`). Then find where this work is started and
+wired in: the server's main or setup code, the request middleware chain, the shutdown or drain sequence, the
+connection-pool and deployment settings. For each long-lived piece, answer these questions with the lines you read:
+  1. Request middleware, logging and metrics: does a per-request or per-response hook (a logger, a timer, a metric, a
+     tracing span) run for each event, heartbeat or tick of it, and so write noise or skew a latency metric? Does a
+     span or context it carries outlive what started it?
+  2. Shutdown: in what order does the server stop it relative to draining requests and closing the server, and does
+     an open instance hold a rollout up until a timeout? When it ends itself (a flag off, an error, a panic), is
+     everything it registered (a watcher, a goroutine, a context) cancelled too?
+  3. Connection pool and other shared budgets: how many connections, slots or goroutines does it take at peak, and
+     does that fit the smallest deployment's setting (a preview or revision pod), next to normal requests?
+  4. Outage: when its dependency is down or slow (the database, a listener, a flag provider), does it retry with
+     backoff, or does a poll, a wake-up or a reconnect bypass the backoff and multiply the load?
+  5. Per user: is there a limit on how many one user or one client can open, and are identical ones shared?
+
+Report a finding only when you can name the concrete failure, the line in the change that causes it, and the code
+outside the diff it meets (cite that file:line in evidence). Severity: high = an outage, a stuck rollout or a pool
+exhausted in production; medium = real load, noise or a slowdown that is contained; low = a gap that matters only at
+scale. Do not report what the general review covers: a bug on a changed line that needs no outside code.
+
+Write ${out} as JSON and nothing else:
+{"findings":[{"file":"repo/relative/path","line":123,"severity":"high|medium|low","category":"lifecycle",
+  "summary":"one sentence","failure_scenario":"state or load -> what happens in the running server",
+  "evidence":"the lines you read, including the outside code"}]}
+
+Write the file even when there are no findings: {"findings":[]}.
+Do not post anything to GitHub. Do not run tests, builds or the server.
+`;
+
 // The architecture pass: runs beside the general review when the change is likely to carry a design
 // decision. It judges the solution as a whole, not lines, so it has no verifier; the driver drops any
 // concern whose refs do not exist at the head, and the judge reads the refs before acting on one.

@@ -17,6 +17,7 @@ reaches GitHub are all ordinary code.
     │
     ├─ review ───────────────────────────────> findings.json
     ├─ db (only if the PR touches a database) ─> db.json   (findings merged into findings.json; notes -> judge)
+    ├─ lifecycle (only if the change starts long-lived work) ─> lifecycle.json  (findings merged into findings.json)
     ├─ requirements (only if a Jira issue was read; otherwise "requirements skipped: …") ─> requirements.json  (findings merged into findings.json; coverage -> judge)
     ├─ architecture (effort >= high or a design signal; otherwise "architecture skipped: …") ─> architecture.json
     │              (not verified; concerns with refs missing at the head dropped in code; concerns -> draft ("Architecture" body section) + judge)
@@ -40,6 +41,7 @@ reaches GitHub are all ordinary code.
 | `src/ask.mjs` | `POST /api/ask`: the read-only chat, for a whole review (`{runId, question, session}`: the run's judge, risk, findings and draft as context) or for a lesson page (`{page, ...}`) |
 | `src/inbox.mjs` | The optional Slack inbox, and the Slack reactions |
 | `src/db.mjs` | The database pass: the gate (does the PR touch a database?) and the per-engine checklists |
+| `src/lifecycle.mjs` | The lifecycle pass's gate: does the change start long-lived work (a goroutine, ticker, subscription or stream, listener or loop)? |
 | `src/sources.mjs` | Tags each finding with the stage that raised it (`source`) and carries it into the drafted comments, with the most serious severity and importance of the findings each comment covers; the viewer shows them as tags on each verify box, finding and draft comment |
 | `src/jira.mjs` | Optional Jira context: finds issue keys, reads the issues (REST with a token, or the Atlassian connector), renders the text the requirements stage and judge get, and checks what could be posted for quoted ticket text |
 | `src/architecture.mjs` | The architecture pass: the trigger (`architectureNeeded`: config mode, effort, signal paths, new directories, file count), `keepGrounded` (drops concerns whose refs do not exist at the head, normalises the rest), `architectureSection` (the "Architecture" part of the review body) and `planReview` (`review-relay plan`: grounding against the base or the plan's own paths, and the verdict) |
@@ -63,6 +65,13 @@ reaches GitHub are all ordinary code.
   indexes; ClickHouse sorting key, partition pruning and heavy constructs; N+1 and unbounded queries) at realistic scale.
   Its findings go through the same verifiers, and its notes on locks, rollout order and reversibility feed the judge's
   release-risk assessment. Paths and rules for your repository go in `db-config.json`; it never connects to a database.
+- **A lifecycle pass runs when the change starts long-lived work.** A plain-code check of the added lines (goroutines,
+  tickers and timers, background tasks, subscriptions and server-sent streams, listeners and watchers, endless loops;
+  test files and docs left out) decides, so other PRs pay nothing. The general review stays on the changed lines and
+  missed what such work meets outside the diff, so the `lifecycle` stage follows it into the server code: per-request
+  middleware, logs and metrics it trips on every event; the shutdown and drain order, and what it leaves registered when it
+  ends itself; its share of the connection pool on the smallest deployment; retries and backoff during an outage; limits
+  per user. Each finding cites the outside code it meets and goes through the same verifiers.
 - **An architecture pass asks whether this is the right change in the right place.** The other stages look at lines; this one
   judges the whole solution against the repository's own decision records (`docs/adr/**`, `**/decisions/**`, `ARCHITECTURE.md`),
   the `AGENTS.md` / `CLAUDE.md` rules on the touched paths, `CODEOWNERS`, the contract files the diff touches and any doc that

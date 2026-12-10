@@ -437,7 +437,7 @@ b { color: var(--text); }
 </div>
   </section>
   <!-- === SLIDE 05 === -->
-  <section class="slide pipe-slide" data-notes="10 min. Click through in order: gather, review, verify, draft, judge, you. Then the optional lenses: db, requirements, architecture, lesson. A box marked process works differently under --effort &lt;process&gt;: open it and switch the tab. Esc closes the box. gather is plain code; review and the optional passes find; one cold verifier per finding checks; draft and judge run in parallel; the two decisions at the end are yours. None of the optional boxes can fail the review.">
+  <section class="slide pipe-slide" data-notes="10 min. Click through in order: gather, review, verify, draft, judge, you. Then the optional lenses: db, lifecycle, requirements, architecture, lesson. A box marked process works differently under --effort &lt;process&gt;: open it and switch the tab. Esc closes the box. gather is plain code; review and the optional passes find; one cold verifier per finding checks; draft and judge run in parallel; the two decisions at the end are yours. None of the optional boxes can fail the review.">
 <div class="slide-content">
   <p class="kicker reveal">02 · the pipeline</p>
   <h2 class="reveal">From a PR number to your decision</h2>
@@ -449,6 +449,7 @@ b { color: var(--text); }
     <div class="col">
       <div class="node" style="--i:1" data-k="review" role="button" tabindex="0"><b>review</b><small>findings.json</small></div>
       <div class="node opt" style="--i:1" data-k="db" role="button" tabindex="0"><b>db</b><small>only if the PR touches a database</small></div>
+      <div class="node opt" style="--i:1" data-k="lifecycle" role="button" tabindex="0"><b>lifecycle</b><small>only for long-lived work</small></div>
       <div class="node opt" style="--i:1" data-k="requirements" role="button" tabindex="0"><b>requirements</b><small>only if jira was read</small></div>
     </div>
     <span class="arrow">→</span>
@@ -778,6 +779,24 @@ const AGENTS = {
   ],
   "pre": "{ \"engines\": [{\n    \"name\": \"postgres\",\n    \"paths\": [\"db/migrations/**\",\n              \"**/*.sql\"],\n    \"guidance\": [\"docs/database.md\"],\n    \"notes\": \"free text rules\"\n  }],\n  \"ignore\": [\"**/*_test.*\", ...] }",
   "out": "rules per repo in <b>db-config.json</b>"
+ },
+ "lifecycle": {
+  "c": "#fb923c",
+  "kick": "optional · lens",
+  "title": "lifecycle",
+  "one": "Follows long-lived work into the server code the diff does not show.",
+  "chips": [
+   "gate in plain code",
+   "reads outside the diff"
+  ],
+  "list": [
+   "The gate matches added lines that start long-lived work: goroutines, tickers, subscriptions and streams, listeners, endless loops. Tests and docs do not count. No match: it never runs.",
+   "Middleware, logs and metrics: does a per-request hook fire on every event or heartbeat?",
+   "Shutdown: does an open stream hold a rollout up, and is everything it registered cancelled when it ends itself?",
+   "Pool and outages: does it fit the smallest deployment's pool, and does it keep its backoff when a dependency is down?",
+   "Its findings cite the outside code they meet and go to the same verifiers."
+  ],
+  "out": "no config: the gate and the questions are the same for every repo"
  },
  "requirements": {
   "c": "#f472b6",

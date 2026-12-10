@@ -24,12 +24,13 @@ import { basename, dirname, join, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import {
-  reviewPrompt, learnPrompt, dbPrompt, requirementsPrompt, architecturePrompt, planArchitecturePrompt, verifyPrompt, groupVerifyPrompt, draftPrompt, judgePrompt, approvalPrompt, setStackScope, setReviewer, fixCheckPrompt,
+  reviewPrompt, learnPrompt, dbPrompt, lifecyclePrompt, requirementsPrompt, architecturePrompt, planArchitecturePrompt, verifyPrompt, groupVerifyPrompt, draftPrompt, judgePrompt, approvalPrompt, setStackScope, setReviewer, fixCheckPrompt,
   processReviewPrompt, processJudgePrompt, processDraftPrompt,
 } from "./stages.mjs";
 import { processFor, checkEffort, approveAllowed, requireOutcome, normalizeChecklist } from "./process.mjs";
 import { emit, hooksFor, recordMessage, setTraceFile } from "./trace.mjs";
 import { loadDbConfig, classify, fetchPrFiles } from "./db.mjs";
+import { lifecycleSignals } from "./lifecycle.mjs";
 import { jiraForRun, flagQuotes } from "./jira.mjs";
 import { requirementsFindings, coverageNotes } from "./requirements.mjs";
 import { loadArchitectureConfig, architectureNeeded, keepGrounded, architectureNotes, planReview } from "./architecture.mjs";
@@ -66,6 +67,7 @@ const HEARTBEAT_MS = 30_000;
 let LOG = null;
 let pendingLesson = Promise.resolve();
 let pendingDb = Promise.resolve();
+let pendingLife = Promise.resolve();
 let pendingReq = Promise.resolve();
 let pendingArch = Promise.resolve();
 function progress(line) {
@@ -313,7 +315,7 @@ async function fetchDiscussion(num, me = null) {
 // A re-run of the same PR used to overwrite the only copy of the previous one. Copy it to
 // archive/<time of its last write>/ first, so `review-relay trace` can show how a PR's review
 // changed between runs. Only files a run writes are copied; the archive never nests.
-const ARCHIVED = /^(findings|verified|draft|draft\.original|judge|approval|payload|posted|approved|lesson|db|jira|requirements|architecture|checklist|pr-state|related|stack|fix-check|verify-.*)\.json$|^(progress\.log|trace\.jsonl|prompts\.jsonl|discussion\.txt|jira\.txt|related\.txt)$/;
+const ARCHIVED = /^(findings|verified|draft|draft\.original|judge|approval|payload|posted|approved|lesson|db|jira|requirements|architecture|lifecycle|checklist|pr-state|related|stack|fix-check|verify-.*)\.json$|^(progress\.log|trace\.jsonl|prompts\.jsonl|discussion\.txt|jira\.txt|related\.txt)$/;
 // A lesson built on request writes into the previous run's files, so archive them only after it ends.
 async function waitForLesson(work) {
   for (let told = false; ; told = true) {
@@ -410,7 +412,7 @@ async function main() {
   await archivePreviousRun(work);
   const earlier = await archivedRuns(work);
   for (const name of await readdir(work)) {
-    if (/^(findings|verified|draft|draft\.original|judge|approval|payload|posted|approved|lesson|jira|requirements|architecture|checklist|pr-state|related|stack|fix-check|verify-.*)\.json$|^(jira\.txt|related\.txt|lesson-output\.log|prompts\.jsonl)$/.test(name)) await rm(f(name));
+    if (/^(findings|verified|draft|draft\.original|judge|approval|payload|posted|approved|lesson|jira|requirements|architecture|lifecycle|checklist|pr-state|related|stack|fix-check|verify-.*)\.json$|^(jira\.txt|related\.txt|lesson-output\.log|prompts\.jsonl)$/.test(name)) await rm(f(name));
   }
   LOG = f("progress.log");
   writeFileSync(LOG, "");
@@ -535,6 +537,18 @@ async function main() {
     ? stage("db", dbPrompt(url, head, dbPlan, f("db.json")), f("db.json"), { effort, maxTurns: 80 })
         .catch((e) => { progress(e instanceof StoppedError ? "  db stopped (review unaffected)" : `  db failed (review unaffected): ${e.message}`); return null; })
     : Promise.resolve(null);
+  // The lifecycle pass runs beside the review, but only when the change starts long-lived work (a goroutine, a ticker,
+  // a subscription, a listener, a loop); the gate is plain code on the added lines, so other PRs pay nothing for it.
+  let lifePlan = { run: false };
+  try {
+    if (prFiles instanceof Error) throw prFiles;
+    lifePlan = lifecycleSignals(scopedFiles);
+    progress(lifePlan.run ? `  lifecycle: ${lifePlan.signals.join(", ")} in ${lifePlan.files.length} file(s)` : "  lifecycle: no long-lived work");
+  } catch (e) { progress(`  lifecycle check skipped: ${e.message}`); }
+  pendingLife = lifePlan.run
+    ? stage("lifecycle", lifecyclePrompt(url, head, lifePlan, f("lifecycle.json")), f("lifecycle.json"), { effort, maxTurns: 80 })
+        .catch((e) => { progress(e instanceof StoppedError ? "  lifecycle stopped (review unaffected)" : `  lifecycle failed (review unaffected): ${e.message}`); return null; })
+    : Promise.resolve(null);
   // The requirements pass runs beside the review, but only when a Jira issue was read: a session of its own that
   // compares the change with the ticket. Its findings join the review's and are verified like any other.
   pendingReq = pendingJira.then(async (jira) => requirementsCarried({ delta, ticket: jira?.text, lastTicket: (await lastReq).ticket, lastRequirements: (await lastReq).req })
@@ -577,10 +591,12 @@ async function main() {
   const jira = await pendingJira;
   const dbOut = await pendingDb;
   const dbFindings = withSource((dbOut?.findings ?? []).map((x) => ({ ...x, category: x.category || "db" })), "db");
+  const lifeOut = await pendingLife;
+  const lifeFindings = withSource((lifeOut?.findings ?? []).map((x) => ({ ...x, category: x.category || "lifecycle" })), "lifecycle");
   const reqOut = await pendingReq;
   const reqFindings = withSource(requirementsFindings(reqOut), "jira");
   const archOut = await pendingArch;
-  const fresh = [...withSource(review.findings, "review"), ...dbFindings, ...reqFindings];
+  const fresh = [...withSource(review.findings, "review"), ...dbFindings, ...lifeFindings, ...reqFindings];
   // Each carried finding's verifier sees this run's own findings, so one that a finder raised again in other words is a
   // DUPLICATE rather than a second point.
   const others = fresh.map((x) => `${x.file}:${x.line} ${String(x.summary ?? "").slice(0, 160)}`);
@@ -597,6 +613,7 @@ async function main() {
   const fromRelated = findings.filter((x) => x.introduced_by).length;
   if (fromRelated) progress(`  ${fromRelated} finding(s) on lines written in a related PR`);
   if (dbFindings.length) progress(`  db pass added ${dbFindings.length} finding(s)`);
+  if (lifeFindings.length) progress(`  lifecycle pass added ${lifeFindings.length} finding(s)`);
   if (reqOut) progress(`  requirements pass: ${reqFindings.length} finding(s)`);
   if (carried.length) {
     const kept = carried.filter((x) => x.carried.reused).length;
@@ -1098,10 +1115,10 @@ const entry = verb === "runs-dir"
 // DONE is the last line of progress.log on every exit path, so a tailer always knows to stop.
 const clearPid = () => (LOG ? rm(join(dirname(LOG), "run.pid"), { force: true }) : Promise.resolve());
 entry.then(
-  async () => { if (verb === "lesson") return; await pendingLesson; await pendingDb; await pendingReq; await pendingArch; await clearPid(); if (LOG) progress("DONE ok"); },
+  async () => { if (verb === "lesson") return; await pendingLesson; await pendingDb; await pendingLife; await pendingReq; await pendingArch; await clearPid(); if (LOG) progress("DONE ok"); },
   async (err) => {
     if (verb === "lesson") { console.error(err.message); process.exit(1); }
-    await pendingLesson; await pendingDb; await pendingReq; await pendingArch;
+    await pendingLesson; await pendingDb; await pendingLife; await pendingReq; await pendingArch;
     await clearPid();
     if (err instanceof StoppedError) {
       progress(`DONE stopped: ${err.message}`);

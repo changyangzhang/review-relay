@@ -12,7 +12,8 @@ result from a local web UI with live tracing of every agent step. **Nothing is p
 - **Every finding is verified by a fresh agent** that has not seen the reviewer's reasoning, reads the code at the PR
   head, and knows what has already been said on the PR, so repeats are dropped instead of posted again. High and
   medium findings get one each; low-severity ones share one, and one that comes back blocking is checked again alone.
-- **Optional stages run only when they apply:** a database pass for SQL and schema changes, a requirements check
+- **Optional stages run only when they apply:** a database pass for SQL and schema changes, a lifecycle pass for
+  long-lived work (streams, listeners, background loops) and the server code it meets, a requirements check
   against the linked Jira issue, an architecture pass against the repo's ADRs, rules and CODEOWNERS, and a lesson page.
 - **A re-run after new commits reviews only those commits** (`--full` for the whole PR); a rebase, or new commits
   that are most of the change, gets a full review.

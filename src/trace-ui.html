@@ -15,7 +15,7 @@
   --ok:#11734a; --ok-bg:#e3f5ea; --bad:#b42318; --bad-bg:#fdecea; --warn:#8a5600; --warn-bg:#fcf1d4;
   --info:#1f56b8; --info-bg:#e7eefb; --code:#f4f5f8; --side:#f7f8fa;
   --shadow:0 1px 2px rgba(16,20,30,.05),0 2px 6px rgba(16,20,30,.04); --ring:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent);
-  --c-review:#2563eb; --c-lesson:#78716c; --c-db:#0891b2; --c-requirements:#db2777; --c-architecture:#65a30d; --c-verify:#0e9f8e; --c-draft:#d97706; --c-judge:#475569; --c-other:#888;
+  --c-review:#2563eb; --c-lesson:#78716c; --c-db:#0891b2; --c-lifecycle:#c2410c; --c-requirements:#db2777; --c-architecture:#65a30d; --c-verify:#0e9f8e; --c-draft:#d97706; --c-judge:#475569; --c-other:#888;
 }
 :root{color-scheme:light;--on:#fff}
 :root{--radius:12px}
@@ -460,7 +460,7 @@ var REPO_PICK = new URLSearchParams(location.search).get('repo') || '';
     var st = (state.models && state.models.stages) || {}, keys = Object.keys(st);
     return keys.length ? h('div',{class:'note',text:'Every step runs on the main model except '+keys.map(function(k){ return k+' on '+st[k]; }).join(', ')+'.'}) : null;
   }
-  function color(name){ var k = kind(name); if (procOf(k)) k = 'review'; return 'var(--c-' + (['review','db','requirements','architecture','lesson','verify','draft','judge'].indexOf(k) >= 0 ? k : 'other') + ')'; }
+  function color(name){ var k = kind(name); if (procOf(k)) k = 'review'; return 'var(--c-' + (['review','db','lifecycle','requirements','architecture','lesson','verify','draft','judge'].indexOf(k) >= 0 ? k : 'other') + ')'; }
   var REC_LABEL = {'approve':'Approve','approve-with-comments':'Approve with comments','wait':'Wait'};
   function niceRecText(r){ return REC_LABEL[r] ? REC_LABEL[r].toLowerCase() : r; }
   function niceRec(r, short){ return short && r === 'approve-with-comments' ? 'With comments' : (REC_LABEL[r] || r); }
@@ -472,8 +472,8 @@ var REPO_PICK = new URLSearchParams(location.search).get('repo') || '';
   // "{pkg/a,pkg/b}: what it does" reads as what it does, with the packages on a quiet line of their own.
   function splitTitle(t){ var m = /^\{([^}]*)\}:\s*(.*)$/.exec(t || ''); return m ? { pkgs: m[1].split(',').join(', '), title: m[2] } : { pkgs: '', title: t || '' }; }
   // Where a finding came from; old runs have no source, so it is read from the category.
-  var SOURCE = { review:['review','review'], db:['db','db'], jira:['jira','requirements'], 'prior-run':['last run','review'] };
-  function sourceOf(f){ return f.source || (f.category==='db' ? 'db' : f.category==='requirements' ? 'jira' : 'review'); }
+  var SOURCE = { review:['review','review'], db:['db','db'], lifecycle:['lifecycle','lifecycle'], jira:['jira','requirements'], 'prior-run':['last run','review'] };
+  function sourceOf(f){ return f.source || (f.category==='db' ? 'db' : f.category==='lifecycle' ? 'lifecycle' : f.category==='requirements' ? 'jira' : 'review'); }
   function sourceChip(s){ var x = SOURCE[s] || [s,'other']; return h('span',{class:'chip src',style:'color:var(--c-'+x[1]+')',title:'raised by the '+x[0]+' step',text:x[0]}); }
   // The grouped low-severity verifier's box: how its findings came out, e.g. "2 kept · 1 dup · 1 refuted".
   // A carried finding is never grouped; runs before the fix kept the flag from the run that grouped it.
@@ -670,7 +670,7 @@ var REPO_PICK = new URLSearchParams(location.search).get('repo') || '';
     var cols = [];
     cols.push({label:'1 · Gather', items:[flowNode('Context','PR, threads, reviews'+(d.jira && (d.jira.issues||[]).length ? ', Jira' : ''),{id:'@context'})]});
     var P = runProc(d);
-    var find = of('review').concat(P ? of(P.name) : []).concat(of('db')).concat(of('requirements')).map(function(n){
+    var find = of('review').concat(P ? of(P.name) : []).concat(of('db')).concat(of('lifecycle')).concat(of('requirements')).map(function(n){
       // The requirements box names the ticket it checks against.
       var keys = n.name === 'requirements' ? jiraIssues(d.jira).map(function(i){ return i.key; }).join(', ') : '';
       return flowNode(n.name, (keys ? keys + ' · ' : '') + nodeSub(n, callsOf(n.name)), {id:n.name,color:color(n.name),bad:n.ok===false&&!n.stopped,stopped:n.stopped,running:n.running,start:n.start,rest:nodeRest(n, callsOf(n.name))}); });
@@ -738,6 +738,7 @@ var REPO_PICK = new URLSearchParams(location.search).get('repo') || '';
     '@context': 'Plain code, no model: reads the PR, its description, every review thread and review body, and the linked Jira issue when Jira is set up. Every verifier gets the same snapshot.',
     review: 'Runs the code review on the PR at the chosen effort and writes its findings. Each finding then goes to a verifier of its own.',
     db: 'Reads the SQL and schema changes for locks, rollout, reversibility and scale. Its findings are verified like any other; its notes go to the judge.',
+    lifecycle: 'Runs when the change starts long-lived work (a goroutine, ticker, subscription, listener or loop). Follows it into the server code the diff does not show: middleware and metrics, shutdown order, the connection pool, outages, limits per user. Its findings are verified like any other.',
     requirements: 'Compares the change with the linked Jira issue, requirement by requirement. Its findings are verified like any other; the met / unmet list goes to the judge.',
     architecture: "Judges the whole solution against the repository's ADRs, AGENTS.md rules, CODEOWNERS and contracts. Not verified: each concern must cite files at the head. Its concerns go to the draft and the judge.",
     lesson: 'Builds the pr-learn walkthrough page beside the review. It feeds nothing downstream.',
@@ -858,6 +859,10 @@ var REPO_PICK = new URLSearchParams(location.search).get('repo') || '';
       var df = (d.findings||[]).filter(function(f){ return f.category === 'db'; });
       box.appendChild(h('div',{class:'note',style:'margin-top:10px',text: df.length ? 'Findings it raised, with what each verifier decided.' : (D ? 'No findings.' : '')}));
       df.forEach(function(f){ box.appendChild(findingCard(f)); });
+    } else if (k === 'lifecycle'){
+      var lf = (d.findings||[]).filter(function(f){ return f.category === 'lifecycle'; });
+      box.appendChild(h('div',{class:'note',style:'margin-top:4px',text: lf.length ? 'Findings it raised, with what each verifier decided.' : ((n && n.running) ? 'Still running…' : 'No findings.')}));
+      lf.forEach(function(f){ box.appendChild(findingCard(f)); });
     } else if (k === 'architecture'){
       addIf(box, msgLine(d.summary.id));
       if (canRunArchitecture(d, n)) box.appendChild(h('div',{class:'panel'},

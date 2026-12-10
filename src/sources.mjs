@@ -1,6 +1,6 @@
 // Where a finding came from (the stage that raised it), carried through verify into each drafted comment.
 // Runs made before findings carried a source are read from their category.
-export const sourceOf = (f) => f?.source || (f?.category === "db" ? "db" : f?.category === "requirements" ? "jira" : "review");
+export const sourceOf = (f) => f?.source || (f?.category === "db" ? "db" : f?.category === "lifecycle" ? "lifecycle" : f?.category === "requirements" ? "jira" : "review");
 
 // A thread a review bot already left on the PR: any source named <something>-bot. Such a thread is read again on
 // every run, so it is never carried, and it is never part of the draft.
