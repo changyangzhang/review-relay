@@ -1533,12 +1533,22 @@ var REPO_PICK = new URLSearchParams(location.search).get('repo') || '';
     }, 4000);
     setTimeout(function(){ if (state.id === id) fetch('/api/run?id='+encodeURIComponent(id)).then(function(r){ return r.json(); }).then(function(d){ if(!d.error){ state.events = d.trace.slice(); state.detail = d; draw(); } }); }, 1500);
   }
+  // Start a review from the inbox and stay on the inbox: the row says "Starting…" until the new run shows as running,
+  // then "Watch it" links to it. Several PRs can be started one after another this way.
+  var startingInbox = {};
   function startFromInbox(row, effort, btn){
     btn.disabled = true; btn.textContent = 'Starting…';
     callApi('/api/start',{pr:String(row.pr),effort:effort,learn:false}).then(function(r){
-      if (r.status === 409 && r.j.id) { location.hash = r.j.id; return; }
+      if (r.status === 409 && r.j.id) { loadInbox(); loadList(); return; }   // already running: the row shows "Watch it"
       if (!r.ok) { notify('Could not start the review', String(r.j.error||r.status)); btn.disabled = false; btn.textContent = 'Start review'; return; }
-      watchStart(r.j.id); watchReaction(row.pr, 'start', r.j.id);
+      startingInbox[row.pr] = Date.now();
+      watchReaction(row.pr, 'start', r.j.id);
+      var tries = 0, t = setInterval(function(){
+        tries++;
+        loadList(); loadInbox();
+        var it = state.inbox && state.inbox.rows.filter(function(x){ return String(x.pr) === String(row.pr); })[0];
+        if ((it && it.run && it.run.status === 'running') || tries >= 20) { clearInterval(t); delete startingInbox[row.pr]; if (state.view === 'inbox') drawInbox(); }
+      }, 1500);
     });
   }
   function drawInbox(){
@@ -1579,7 +1589,8 @@ var REPO_PICK = new URLSearchParams(location.search).get('repo') || '';
       });
       card.appendChild(h('div',{class:'actions'},
         run && run.status !== 'running' ? h('a',{class:'btn',href:'#'+r.pr,text:'View last review'}) : null,
-        run && run.status === 'running' ? h('a',{class:'btn',href:'#'+r.pr,text:'Watch it'}) : [eff, go],
+        run && run.status === 'running' ? h('a',{class:'btn',href:'#'+r.pr,text:'Watch it'})
+          : startingInbox[r.pr] ? h('button',{class:'btn go',disabled:'disabled',text:'Starting…'}) : [eff, go],
         h('button',{class:'btn',onclick:function(){ dismissPR(r.pr); },text:'Dismiss',title:'Hide until someone pings you about it again'})));
       main.appendChild(card);
     });

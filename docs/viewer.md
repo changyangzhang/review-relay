@@ -64,7 +64,8 @@ boxes, with one verifier per finding and its verdict. The selected step's Result
   can ask why a finding was refuted or what a risk means. One chat per run; it keeps its history.
 - **Lesson pages:** build one at any time with `Build lesson page`; it opens inside the run view (standalone, the page
   also has its own chat).
-- **Review inbox (Slack, optional):** the PRs people asked you to review, with a `Start review` button. Clicking
+- **Review inbox (Slack, optional):** the PRs people asked you to review, with a `Start review` button that starts the
+  review and keeps you on the inbox (the row says `Starting…`, then `Watch it` links to the run), so you can start several. Clicking
   `Start review`, `Post review` or `Approve` also reacts on the Slack message that asked (`:eyes:`, `:comment_add:`,
   `:white_check_mark:`; configurable).
 
