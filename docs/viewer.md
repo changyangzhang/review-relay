@@ -23,7 +23,10 @@ boxes, with one verifier per finding and its verdict. The selected step's Result
   low-severity findings checked together, whose subtitle says how they came out, such as `2 kept · 1 dup · 1 refuted`; its
   result lists each of them). The **requirements** box names the Jira issue it checks against, and its result starts with
   **Checked against** and a link to that issue, plus the issues read as context only. Click a box to see its **Result** (what it
-  concluded) or its **Tracing** (each tool call with input and output, grouped by agent).
+  concluded), its **Tracing** (each tool call with input and output, grouped by agent) or its **Settings**: the model,
+  effort and turns it ran with, and which Claude account its session used. The account is worked out the way Claude Code
+  does: the `env` of the settings files the step loads over the environment, else the claude.ai login. A gateway or API
+  key shows its host, where it was set and a short fingerprint (the first 8 hex of its SHA-256), never the key.
 - **Overview:** timeline, wall time and cost per stage, and which model actually ran.
 - **Fix check:** in a process run, the draft and judge column also has a `fix-check` box. Its panel lists each change
   the judge asked for, kept or rewritten, with what the original would have broken and the rewritten point the draft uses.

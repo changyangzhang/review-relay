@@ -30,6 +30,7 @@ import {
 import { processFor, checkEffort, approveAllowed, requireOutcome, normalizeChecklist } from "./process.mjs";
 import { emit, hooksFor, recordMessage, setTraceFile } from "./trace.mjs";
 import { loadDbConfig, classify, fetchPrFiles } from "./db.mjs";
+import { claudeAccount } from "./account.mjs";
 import { lifecycleSignals } from "./lifecycle.mjs";
 import { jiraForRun, flagQuotes } from "./jira.mjs";
 import { requirementsFindings, coverageNotes } from "./requirements.mjs";
@@ -176,7 +177,8 @@ async function stage(name, prompt, outFile, { effort, maxTurns = 60 } = {}) {
   active.set(name, ac);
   progress(`  ${name} started`);
   const model = stageModel(name);
-  emit({ stage: name, kind: "stage_start", effort, maxTurns, model });
+  // Which Claude account this session uses, as its settings resolve it (the viewer's Settings tab); never the key.
+  emit({ stage: name, kind: "stage_start", effort, maxTurns, model, account: claudeAccount({ cwd: REPO, sources: ["user", "project", "local"] }) });
   let turns = 0, cost = 0, failure = null, used = [], claudeCode = null;
   // Most of the work happens in subagents (a forked /code-review, its finder agents), whose
   // tool calls never appear in this stream — only their task_progress totals do.

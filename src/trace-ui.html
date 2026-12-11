@@ -800,12 +800,13 @@ var REPO_PICK = new URLSearchParams(location.search).get('repo') || '';
     var tab = state.nodeTab || 'result';
     if (canTrace){
       var tabs = h('div',{class:'subtabs'});
-      [['trace','Tracing'],['result','Result']].forEach(function(t){
+      [['trace','Tracing'],['result','Result'],['settings','Settings']].forEach(function(t){
         tabs.appendChild(h('button',{class:'stab'+(tab===t[0]?' on':''),text:t[1],onclick:function(){ state.nodeTab = t[0]; draw(); }}));
       });
       box.appendChild(tabs);
     } else tab = 'result';
 
+    if (tab === 'settings'){ box.appendChild(settingsBlock(d, id, n)); return box; }
     if (tab === 'trace'){
       if (!traced) box.appendChild(h('div',{class:'note',text:'No tool-level trace for this step. Runs made before tracing was added only kept their summary and result files; open Result.'}));
       else {
@@ -1210,6 +1211,38 @@ var REPO_PICK = new URLSearchParams(location.search).get('repo') || '';
         if (state.view === 'run' && state.id === id) draw();
       }).catch(function(){ if (tries > 40) clearInterval(t); });
     }, 2000);
+  }
+  // A step's Settings tab: the model, effort and turns it ran with, and which Claude account its session used.
+  var KEY_SOURCE = { 'none': 'no API key: a claude.ai login, a bearer token (ANTHROPIC_AUTH_TOKEN) or a cloud provider', 'ANTHROPIC_API_KEY': 'the ANTHROPIC_API_KEY variable', 'apiKeyHelper': 'the apiKeyHelper command in settings', '/login managed key': 'a key created by /login' };
+  function accountText(a){
+    if (!a) return 'not recorded: this run was made before review-relay recorded it';
+    if (a.kind === 'cli') return a.note;
+    if (a.kind === 'gateway' || a.kind === 'api key') return (a.kind === 'gateway' ? 'gateway ' + a.host : 'Anthropic API (' + a.host + ')');
+    if (a.kind === 'login') return 'claude.ai login' + (a.org ? ' · ' + a.org : '') + (a.email ? ' · ' + a.email : '');
+    if (a.kind === 'cloud') return a.provider + (a.region ? ' (' + a.region + ')' : '');
+    return 'no Claude account found';
+  }
+  function settingsBlock(d, id, n){
+    var ev = evs(d), start = null, sess = null;
+    ev.forEach(function(e){ if (e.stage === id && e.kind === 'stage_start') start = e; if (e.stage === id && e.kind === 'session' && !sess) sess = e; });
+    var end = ev.filter(function(e){ return e.stage === id && e.kind === 'stage_end'; }).pop();
+    var a = start && start.account, rows = [];
+    function row(k, v, mono){ if (v != null && v !== '') rows.push(h('div',{class:'riskrow'}, h('b',{text:k+': '}), h('span',{class:mono?'mono':null,text:String(v)}))); }
+    row('Account', accountText(a));
+    if (a && a.via) row('Credential', a.via + ' from ' + a.from);
+    if (a && a.key) row('Key fingerprint', a.key + '  (first 8 hex of its SHA-256; tells keys apart, never shows one)', true);
+    if (a && a.kind === 'login' && a.plan) row('Plan', a.plan);
+    if (a && a.kind === 'cloud' && a.from) row('Set in', a.from);
+    if (sess && sess.apiKeySource) row('The session reported', KEY_SOURCE[sess.apiKeySource] || sess.apiKeySource);
+    row('Model asked for', (start && start.model) || (n && n.model));
+    if (sess && sess.model) row('Model the session ran', sess.model);
+    if (end && (end.models||[]).length) row('Models used', end.models.join(', '));
+    row('Effort', start && start.effort);
+    row('Max turns', start && start.maxTurns);
+    row('Claude Code', (sess && sess.claudeCode) || (end && end.claudeCode));
+    var box = h('div',{class:'panel',style:'margin-top:8px'}, rows.length ? rows : h('div',{class:'empty',text:'Nothing recorded for this step.'}));
+    if (!a && id.charAt(0) !== '@') box.appendChild(h('div',{class:'note',text:'Runs from now on record the account each step uses.'}));
+    return box;
   }
   function addIf(parent, n){ if (n) parent.appendChild(n); }
   function msgLine(id){ var m = state.msg[id]; return m ? h('div',{class:'msg '+m.kind,text:m.text}) : null; }

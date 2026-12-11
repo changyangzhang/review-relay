@@ -42,7 +42,9 @@ export function hooksFor(stage) {
 // The stream carries what hooks do not: what the model said between tool calls, and the
 // closing totals. Thinking blocks are skipped on purpose.
 export function recordMessage(stage, msg) {
-  if (msg.type === "assistant") {
+  // What the session itself reports at its start: where its credential came from, its model and the CLI version.
+  if (msg.type === "system" && msg.subtype === "init") emit({ stage, kind: "session", apiKeySource: msg.apiKeySource ?? null, model: msg.model ?? null, claudeCode: msg.claude_code_version ?? null });
+  else if (msg.type === "assistant") {
     const parent = msg.parent_tool_use_id ?? null;
     for (const block of Array.isArray(msg.message?.content) ? msg.message.content : []) {
       if (block.type === "text" && block.text?.trim()) emit({ stage, kind: "text", parent, text: clip(block.text, 1500) });
